@@ -98,28 +98,33 @@ def use_software_drawing(environ):
     environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags} --disable-gpu".strip()
 
 
+APP_TITLE = "Simple Account Balancer"
+MUTEX_NAME = "JDE_SimpleAccountBalancer_SingleInstance"
+ERROR_ALREADY_EXISTS = 183
+MB_ICONERROR = 0x10
+MB_ICONINFORMATION = 0x40
+
 _mutex_handle = None   # module-level: must live for the process lifetime
-_mutex_acquisition_error = False
 
 
 def _acquire_single_instance(mutex_name: str) -> bool:
-    # Name convention: "JDE_Simple{Thing}Tool_SingleInstance"
-    # Session-local (no "Global\" prefix): each Windows session (e.g. RDP,
-    # fast user switching) gets its own instance instead of colliding across users.
-    global _mutex_handle, _mutex_acquisition_error
-    _mutex_acquisition_error = False
-    try:
-        # use_last_error=True: ctypes.windll's GetLastError() can be clobbered
-        # by ctypes-internal calls, so read the error via ctypes.get_last_error() instead.
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        _mutex_handle = kernel32.CreateMutexW(None, False, mutex_name)
-        if not _mutex_handle:
-            _mutex_acquisition_error = True
-            return True   # fail open, but never counts as exclusive
-        return ctypes.get_last_error() != 183   # ERROR_ALREADY_EXISTS
-    except Exception:
-        _mutex_acquisition_error = True
-        return True   # fail open: never block launch over a mutex error
+    """True if this is the only copy, False if another copy holds the lock.
+    Raises OSError if Windows cannot create the lock at all.
+
+    Session-local (no "Global\\" prefix): each Windows session (e.g. RDP,
+    fast user switching) gets its own copy instead of colliding across users.
+    """
+    global _mutex_handle
+    # use_last_error=True: ctypes.windll's GetLastError() can be clobbered
+    # by ctypes-internal calls, so read the error via ctypes.get_last_error().
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    handle = kernel32.CreateMutexW(None, False, mutex_name)
+    error = ctypes.get_last_error()
+    if not handle:
+        raise ctypes.WinError(error)
+    _mutex_handle = handle
+    return error != ERROR_ALREADY_EXISTS
 
 
 def _newer_backups_note(count):
@@ -131,13 +136,10 @@ def _newer_backups_note(count):
     )
 
 
-def _recover_damaged_database(api, db_path, folders, is_exclusive):
+def _recover_damaged_database(api, db_path, folders):
     """Restore the newest good backup over a damaged database, at most once
-    per launch, and return the new startup result (None means stop)."""
-    if not is_exclusive:
-        platform_win._show_damaged_db_error(folders)
-        return None
-
+    per launch, and return the new startup result (None means stop). Only
+    called after ensure_single_instance, so no other copy has the file open."""
     full_path, timestamp, newer_version_count = restore._find_launch_restore_backup(api, folders)
     if full_path is None:
         platform_win._show_damaged_db_error(
@@ -161,13 +163,19 @@ def _recover_damaged_database(api, db_path, folders, is_exclusive):
     return startup.prepare_database(api, db_path)
 
 
+def _is_app_window_class(class_name: str) -> bool:
+    # The Qt window's class is "Qt<version>QWindowIcon", e.g. Qt6112QWindowIcon.
+    # Checking it stops a File Explorer window for a folder with the same name
+    # from being taken for the app.
+    return class_name.startswith("Qt") and class_name.endswith("QWindowIcon")
+
+
 def _focus_existing_window(app_title: str) -> bool:
-    # Best-effort only: any failure here must not stop the caller from deciding what to do next.
+    """Bring the running copy's window to the front. True if it was found."""
     try:
         user32 = ctypes.windll.user32
         found = {"hwnd": None}
-
-        WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        enum_proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
         def _enum_proc(hwnd, lparam):
             if not user32.IsWindowVisible(hwnd):
@@ -175,22 +183,22 @@ def _focus_existing_window(app_title: str) -> bool:
             length = user32.GetWindowTextLengthW(hwnd)
             if length == 0:
                 return True
-            buf = ctypes.create_unicode_buffer(length + 1)
-            user32.GetWindowTextW(hwnd, buf, length + 1)
-            # Exact match only: a prefix match could hit an unrelated window
-            # (e.g. a browser tab starting with the app name). A miss falls
-            # through to a normal launch anyway.
-            if buf.value == app_title:
-                found["hwnd"] = hwnd
-                return False   # stop enumerating, match found
-            return True
+            title = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, title, length + 1)
+            # Exact match only: a prefix match could hit an unrelated window.
+            if title.value != app_title:
+                return True
+            cls = ctypes.create_unicode_buffer(256)
+            user32.GetClassNameW(hwnd, cls, 256)
+            if not _is_app_window_class(cls.value):
+                return True
+            found["hwnd"] = hwnd
+            return False   # stop enumerating, match found
 
-        user32.EnumWindows(WNDENUMPROC(_enum_proc), 0)
-
+        user32.EnumWindows(enum_proc_type(_enum_proc), 0)
         hwnd = found["hwnd"]
         if not hwnd:
             return False
-
         SW_RESTORE = 9
         if user32.IsIconic(hwnd):
             user32.ShowWindow(hwnd, SW_RESTORE)
@@ -198,6 +206,36 @@ def _focus_existing_window(app_title: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def _show_message(app_title: str, text: str, icon: int) -> None:
+    # Native message box only: runs before pywebview/Qt exists. If even this
+    # fails there is nowhere left to report it; the caller still exits.
+    try:
+        ctypes.windll.user32.MessageBoxW(None, text, app_title, icon)
+    except Exception:
+        pass
+
+
+def ensure_single_instance(app_title: str = APP_TITLE, mutex_name: str = MUTEX_NAME) -> None:
+    """Return only if this is the only running copy; otherwise exit. A second
+    copy would share the database and settings, so it never starts."""
+    try:
+        first = _acquire_single_instance(mutex_name)
+    except Exception as e:
+        _show_message(
+            app_title,
+            f"{app_title} could not check whether it is already running, so it "
+            f"will not start.\n\nTry opening it again. If this keeps happening, "
+            f"restart Windows.\n\nDetails: {e}",
+            MB_ICONERROR)
+        sys.exit(1)
+    if first:
+        return
+    if not _focus_existing_window(app_title):
+        # The window can be missing for a moment while the other copy starts.
+        _show_message(app_title, f"{app_title} is already running.", MB_ICONINFORMATION)
+    sys.exit(0)
 
 
 def main():
@@ -220,13 +258,7 @@ def main():
     except Exception:
         pass
 
-    is_new_instance = _acquire_single_instance("JDE_SimpleAccountBalancer_SingleInstance")
-    is_exclusive = is_new_instance and not _mutex_acquisition_error
-    if not is_new_instance:
-        if _focus_existing_window("Simple Account Balancer"):
-            sys.exit(0)
-        # window not found (startup race): fall through and launch normally,
-        # a click on the icon must never silently do nothing
+    ensure_single_instance()
 
     if sys.platform == "win32":
         try:
@@ -258,7 +290,7 @@ def main():
     startup_result = startup.prepare_database(api, db_path)
     if startup_result.outcome == "damaged":
         startup_result = _recover_damaged_database(
-            api, db_path, startup_result.folders, is_exclusive
+            api, db_path, startup_result.folders
         )
         if startup_result is None:
             sys.exit(1)
@@ -293,7 +325,7 @@ def main():
         api._set_autopay_notice(autopays._AUTOPAY_POST_FAILED_MESSAGE, is_error=True)
 
     win = webview.create_window(
-        "Simple Account Balancer",
+        APP_TITLE,
         url=paths.resource_path("simple_account_balancer-UI.html"),
         js_api=api,
         width=1150,
