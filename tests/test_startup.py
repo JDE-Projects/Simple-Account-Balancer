@@ -338,7 +338,7 @@ def test_damaged_startup_restores_then_continues_with_notice(tmp_path, monkeypat
     monkeypatch.setattr(launcher.restore, "restore_damaged_database", lambda *_: (kept_path, None))
     monkeypatch.setattr(launcher.startup, "prepare_database", lambda *_: StartupResult("continue", []))
 
-    result = launcher._recover_damaged_database(api, db_path, ["backups"], True)
+    result = launcher._recover_damaged_database(api, db_path, ["backups"])
 
     assert result.outcome == "continue"
     assert "restored from the backup of January 1, 2024 at 12:30:00 PM" in api._backup_notice
@@ -354,7 +354,7 @@ def test_damaged_startup_without_usable_backup_uses_hand_restore(tmp_path, monke
     monkeypatch.setattr(launcher.platform_win, "_show_damaged_db_error", lambda *args: shown.append(args))
     monkeypatch.setattr(launcher.restore, "restore_damaged_database", lambda *_: pytest.fail("must not restore"))
 
-    assert launcher._recover_damaged_database(api, str(live), ["backups"], True) is None
+    assert launcher._recover_damaged_database(api, str(live), ["backups"]) is None
     assert live.read_bytes() == b"damaged"
     assert len(shown) == 1
     folders, leading_text = shown[0]
@@ -370,22 +370,9 @@ def test_damaged_startup_notice_mentions_skipped_newer_backups(tmp_path, monkeyp
     monkeypatch.setattr(launcher.restore, "restore_damaged_database", lambda *_: ("kept.db", None))
     monkeypatch.setattr(launcher.startup, "prepare_database", lambda *_: StartupResult("continue", []))
 
-    launcher._recover_damaged_database(api, str(tmp_path / config.DB_FILENAME), ["backups"], True)
+    launcher._recover_damaged_database(api, str(tmp_path / config.DB_FILENAME), ["backups"])
 
     assert "1 newer backup could not be used" in api._backup_notice
-
-
-def test_damaged_startup_not_exclusive_never_restores_or_touches_files(tmp_path, monkeypatch):
-    api = Api("test")
-    live = tmp_path / config.DB_FILENAME
-    live.write_bytes(b"damaged")
-    monkeypatch.setattr(launcher.restore, "_find_launch_restore_backup", lambda *_: pytest.fail("must not search"))
-    shown = []
-    monkeypatch.setattr(launcher.platform_win, "_show_damaged_db_error", lambda *args: shown.append(args))
-
-    assert launcher._recover_damaged_database(api, str(live), ["backups"], False) is None
-    assert live.read_bytes() == b"damaged"
-    assert shown == [(["backups"],)]
 
 
 def test_damaged_startup_recheck_does_not_offer_a_second_restore(tmp_path, monkeypatch):
@@ -401,7 +388,7 @@ def test_damaged_startup_recheck_does_not_offer_a_second_restore(tmp_path, monke
 
     monkeypatch.setattr(launcher.startup, "prepare_database", recheck)
 
-    result = launcher._recover_damaged_database(api, "live.db", ["backups"], True)
+    result = launcher._recover_damaged_database(api, "live.db", ["backups"])
 
     assert result.outcome == "damaged"
     assert calls == [True]
