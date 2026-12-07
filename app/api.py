@@ -5,7 +5,7 @@ import threading
 import secrets
 from functools import wraps
 
-from app import db, paths, utils
+from app import db, paths, prefs, utils
 from app.debug_log import DebugLog
 from app.services.debug import log as _write_debug_log
 from app.services import (
@@ -68,6 +68,7 @@ class Api:
             paths.app_dir(), "Simple Account Balancer",
             redact=utils.redact_log_text, on_warning=self._on_debug_log_warning,
         )
+        prefs.set_log(self._log)
         self._backup_notice = None
         self._autopay_notice = None
         self._autopay_notice_is_error = False
