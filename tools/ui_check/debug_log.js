@@ -1,11 +1,18 @@
 // ui_drive debug-log scenario for Simple Account Balancer. The fixture plants
 // old debug logs and holds some open so pruning fails. Checks that a failed
-// launch prune shows in the startup notice, that turning the toggle on while
+// launch prune shows in the startup notice, that turning Debug log on while
 // the window is up pushes a new prune failure to the error notice, and that
-// the toggle follows the real logging state.
+// Settings > Debug log follows the real logging state.
 //
 // Which files survive pruning, and that the log text is redacted, are read
 // from the run folder's app copy after the run, not from the page.
+
+// Clicks Settings > Debug log, the same way a person turns the log on or off.
+async function clickDebugLog(click, waitFor) {
+  await click("#menu-settings");
+  await waitFor("document.getElementById('menu-dropdown-settings').classList.contains('open')", 5000);
+  await click("#menu-dropdown-settings [data-menu-item='debug']");
+}
 
 export default async function debugLog(helpers) {
   const { click, evaluate, waitFor, check, screenshot, fixture } = helpers;
@@ -24,21 +31,22 @@ export default async function debugLog(helpers) {
   // b) once the late log is held, turn logging on: its prune fails while the
   // window is up, so the warning is pushed to the page.
   await waitFor(`Date.now() > ${fixture.late_ready_ms + 1000}`, 30000);
-  await click(".dbg-toggle");
+  await clickDebugLog(click, waitFor);
   const pushed = await waitFor("document.getElementById('errorNotice').style.display !== 'none'", 10000)
     .then(() => true).catch(() => false);
   const errText = await evaluate("document.getElementById('errorNoticeText').textContent");
   check("a prune failure while the window is up shows in the error notice",
     pushed && errText.includes(`could not delete old log ${fixture.held_late}`), errText);
-  check("the toggle stays on, since logging itself works",
-    await evaluate("document.getElementById('dbgToggle').checked") === true);
+  check("Debug log stays checked, since logging itself works",
+    await evaluate("STATE.debugOn") === true);
   await screenshot("pushed-debug-log-warning");
 
-  // c) write a line, then turn logging off and back on through the toggle.
+  // c) write a line, then turn logging off and back on through the menu.
   await evaluate("api().set_backup_keep(5)");
-  await click(".dbg-toggle");
-  check("the toggle turns off", await evaluate("document.getElementById('dbgToggle').checked") === false);
-  await click(".dbg-toggle");
-  await waitFor("document.getElementById('dbgToggle').checked === true", 5000);
-  check("the toggle turns back on", true);
+  await clickDebugLog(click, waitFor);
+  await waitFor("STATE.debugOn === false", 5000).catch(() => {});
+  check("Debug log turns off", await evaluate("STATE.debugOn") === false);
+  await clickDebugLog(click, waitFor);
+  await waitFor("STATE.debugOn === true", 5000).catch(() => {});
+  check("Debug log turns back on", await evaluate("STATE.debugOn") === true);
 }

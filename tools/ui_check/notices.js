@@ -49,7 +49,7 @@ export default async function notices(helpers) {
     check(`${theme} theme: the banner sits above the view with space between`,
       l.viewTop - l.bannerBottom >= 8, `${l.bannerBottom} vs ${l.viewTop}`);
     await screenshot(`notices-${theme}-theme`);
-    if (theme === "first") await click("#theme-btn");
+    if (theme === "first") await evaluate("selectTheme(currentTheme === 'light' ? 'dark' : 'light')");
   }
 
   for (const id of ["errorNotice", "backupNotice", "autopayNotice"]) {
@@ -58,5 +58,5 @@ export default async function notices(helpers) {
   const space = await evaluate("(() => { const b = document.querySelector('.notice-banner'); " +
     "return `${b.getBoundingClientRect().height}px + ${getComputedStyle(b).marginBottom}`; })()");
   check("with every notice closed the banner takes no space", space === "0px + 0px", space);
-  await click("#theme-btn");
+  await evaluate("selectTheme(currentTheme === 'light' ? 'dark' : 'light')");
 }
