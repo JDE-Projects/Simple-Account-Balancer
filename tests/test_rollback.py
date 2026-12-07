@@ -326,9 +326,9 @@ def test_every_decorated_bridge_method_keeps_its_happy_path_return_shape(tmp_pat
 # Bridge methods that never reach the database. Every other public Api method
 # must carry @_database_call so it runs under the lock.
 _NO_DATABASE_METHODS = {
-    "set_window", "set_db_path", "export_csv", "save_backup_copy", "save_theme",
+    "set_window", "set_db_path", "export_csv", "save_backup_copy", "save_theme", "save_startup_check",
     "choose_backup_folder", "choose_restore_file", "reset_backup_folder", "set_backup_keep",
-    "list_backups", "open_url", "check_update", "set_debug", "log",
+    "list_backups", "open_url", "open_readme", "check_update", "close_app", "set_debug", "log",
 }
 
 

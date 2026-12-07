@@ -9,7 +9,7 @@ from app import db, paths, prefs, utils
 from app.debug_log import DebugLog
 from app.services.debug import log as _write_debug_log
 from app.services import (
-    accounts, autopays, backup, categories, compare, debug, export, restore, settings,
+    accounts, autopays, backup, categories, compare, debug, export, menu_settings, restore,
     transactions, updates,
 )
 
@@ -235,10 +235,13 @@ class Api:
 
     # --- preferences (local file, not stored in the db) ----------------------
     def _load_theme(self) -> str:
-        return settings._load_theme(self)
+        return menu_settings.get_theme()
 
     def save_theme(self, theme: str):
-        return settings.save_theme(self, theme)
+        return menu_settings.save_theme(self._log, theme)
+
+    def save_startup_check(self, on):
+        return menu_settings.save_startup_check(self._log, on)
 
     def choose_backup_folder(self):
         return backup.choose_backup_folder(self)
@@ -357,8 +360,14 @@ class Api:
     def open_url(self, url: str):
         return updates.open_url(self, url)
 
+    def open_readme(self):
+        return menu_settings.open_readme(self._log)
+
     def check_update(self):
         return updates.check_update(self)
+
+    def close_app(self):
+        return menu_settings.request_close(self._window, self._log)
 
     @staticmethod
     def _is_newer(latest: str, current: str) -> bool:

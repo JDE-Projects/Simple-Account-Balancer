@@ -2,8 +2,8 @@
 
 import datetime
 
-from app import prefs, utils
-from app.services import backup
+from app import config, prefs, utils
+from app.services import backup, menu_settings
 
 def _get_account(api, account_id=None):
     cur = api._conn.cursor()
@@ -72,6 +72,11 @@ def get_config(api):
             "ok": True,
             "version": api._version,
             "theme": api._load_theme(),
+            "themes": list(menu_settings.allowed_themes()),
+            "startup_update_check": menu_settings._load_startup_check(),
+            "debug_on": api._debug_log.is_enabled(),
+            "update_link": f"https://github.com/{config.GITHUB_OWNER}/{config.GITHUB_REPO}/blob/main/README.md#updating",
+            "about_links": menu_settings.about_links(menu_settings.DEFAULT_ABOUT_LINKS, api._log),
             "has_account": account is not None,
             "account": api._account_payload(account) if account is not None else None,
             "accounts": accounts,
