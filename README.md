@@ -72,7 +72,7 @@ first time: More info > Run anyway.
 
 ## Updating
 
-Simple Account Balancer doesn't update itself. The bottom bar has a **Check for updates** button that tells you when a newer release is out; when it does, get the new version from the [Releases](../../releases) page the same way you first installed it.
+Simple Account Balancer doesn't update itself. **Help > Check for updates** tells you when a newer release is out, and the app also checks at startup unless **Settings > Check for updates at startup** is off; when it does, get the new version from the [Releases](../../releases) page the same way you first installed it.
 
 - **Installer:** download the new `SimpleAccountBalancer-vX.Y.Z-setup.exe` and run it. It installs over your current copy and keeps your database, backups, and settings.
 - **Portable .zip:** download and extract the new `SimpleAccountBalancer-vX.Y.Z.zip`. Copy `simple_account_balancer.db`, the `backups` folder, and `simple_account_balancer.pref` from the old folder into the new one to keep your data and settings.
@@ -164,7 +164,7 @@ pipeline from this repo. You can also check the file against the published
   or quoted value inside an error message is replaced with `<path>` or
   `<text>`. It does show when you used the app and the dates of transactions
   you added or changed, so read it before attaching it to a bug report.
-- **Network use.** Other than the job you ask of it, this app makes one automatic network call: a check to GitHub for a newer release (at startup and when you press **Check for updates**), which sends only a version request. It collects and sends no personal data, usage data, or analytics.
+- **Network use.** Other than the job you ask of it, the app's only network call is a check to GitHub for a newer release, which sends only a version request. It runs at startup while **Settings > Check for updates at startup** is on (the default; turn it off and the app makes no network call on its own), and whenever you choose **Help > Check for updates**. It collects and sends no personal data, usage data, or analytics.
 - **Privacy policy.** The full privacy policy for this app and the other JDE-Projects tools is at https://jde-projects.com/privacy.
 
 ## A note on how this was built

@@ -82,6 +82,34 @@
       "script": "tools/ui_check/window_fit.js",
       "fixture": "tools/ui_check/window_fit_offscreen_fixture.py",
       "timeout_s": 120
+    },
+    "menu-bar": {
+      "script": "tools/ui_check/menu_bar.js",
+      "timeout_s": 120
+    },
+    "menu-alt-keys": {
+      "script": "tools/ui_check/menu_alt_keys.js",
+      "fixture": "tools/ui_check/fixture_menu_alt_keys.py",
+      "timeout_s": 120
+    },
+    "update-check": {
+      "script": "tools/ui_check/update_check.js",
+      "timeout_s": 120
+    },
+    "readme-missing": {
+      "script": "tools/ui_check/readme_missing.js",
+      "fixture": "tools/ui_check/fixture_readme_missing.py",
+      "timeout_s": 120
+    },
+    "theme-save-fail": {
+      "script": "tools/ui_check/theme_save_fail.js",
+      "fixture": "tools/ui_check/fixture_theme_save_fail.py",
+      "timeout_s": 120
+    },
+    "theme-restore": {
+      "script": "tools/ui_check/theme_restore.js",
+      "fixture": "tools/ui_check/fixture_theme_restore.py",
+      "timeout_s": 120
     }
   }
 }

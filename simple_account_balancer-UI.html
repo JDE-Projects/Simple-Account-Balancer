@@ -138,17 +138,31 @@ body.light {
 .balance-upcoming { font-size:13.5px; color:var(--text-faint); margin-top:2px; }
 .balance-upcoming .amt-upcoming.neg { color:var(--red); }
 
-.app-header .head-right { display:flex; align-items:center; gap:12px; justify-self:end; }
-.theme-btn {
-  background:transparent; border:1px solid var(--border-2); border-radius:var(--radius-sm);
-  width:36px; height:36px; display:flex; align-items:center; justify-content:center;
-  cursor:pointer; color:var(--text-dim); transition:.15s; flex:0 0 auto;
-}
-.theme-btn:hover { border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
-.theme-btn svg { width:18px; height:18px; }
-.icon-moon { display:none; }
-body.light .icon-sun { display:none; }
-body.light .icon-moon { display:block; }
+.app-header .head-right { grid-column:3; display:flex; align-items:center; gap:12px; justify-self:end; align-self:start; }
+
+/* Menu bar. */
+:root { --menu-shadow:0 14px 34px rgba(0,0,0,.55); }
+body.light { --menu-shadow:0 14px 34px rgba(20,40,50,.18); }
+#updateLabel { font-family:inherit; font-size:11.5px; font-weight:500; color:var(--accent); background:transparent; border:0; padding:0; cursor:pointer; white-space:nowrap; }
+#updateLabel[hidden] { display:none; }
+#updateLabel:hover { text-decoration:underline; }
+.menus { display:flex; align-items:center; gap:2px; position:relative; }
+.mb-wrap { position:relative; }
+.mb-item { font-family:"Sora",sans-serif; font-size:13px; color:var(--text-dim); background:transparent; border:1px solid transparent; border-radius:var(--radius-sm); padding:7px 11px; cursor:default; position:relative; line-height:1.2; }
+.mb-item:hover, .mb-item.open { background:var(--panel-2); color:var(--text); border-color:var(--border-2); }
+.show-mn .mb-item .mn { text-decoration:underline; text-underline-offset:2px; }
+.dd { position:absolute; top:calc(100% + 6px); right:0; min-width:250px; z-index:40; background:var(--panel); border:1px solid var(--border-2); border-radius:var(--radius-sm); box-shadow:var(--menu-shadow); padding:5px; display:none; text-align:left; }
+.dd.open { display:block; }
+.dd-item { width:100%; display:grid; grid-template-columns:18px 1fr auto; align-items:center; gap:8px; font:inherit; font-size:13px; color:var(--text); background:transparent; border:0; padding:7px 10px 7px 8px; border-radius:6px; white-space:nowrap; text-align:left; }
+.dd-item:not(:disabled) { cursor:default; }
+.dd-item:not(:disabled):hover, .dd-item:focus { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.dd-item:disabled { color:var(--text-faint); cursor:default; }
+.mb-item:focus-visible, .dd-item:focus-visible { outline:2px solid var(--accent); }
+.dd-item:focus-visible { outline-offset:-2px; }
+.dd-item .chk { color:var(--accent); font-size:12px; text-align:center; }
+.dd-item .kbd { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--text-faint); padding-left:18px; }
+.dd-sep { height:1px; background:var(--border); margin:5px 6px; }
+.dd-heading { padding:5px 10px 3px; font-size:10.5px; font-weight:600; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; }
 
 /* ---- entry form ---- */
 .entry-wrap { padding:0 24px 12px; flex:0 0 auto; }
@@ -419,6 +433,8 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
   width:380px; max-width:90vw; box-shadow:0 14px 44px rgba(0,0,0,.4); }
 .modal h3 { margin:0 0 16px; font-size:15px; font-weight:700; }
 .modal .m-msg { font-size:13.5px; color:var(--text); margin-bottom:18px; line-height:1.55; }
+.modal .m-msg a { color:var(--accent); text-decoration:none; font-weight:500; }
+.modal .m-msg a:hover { text-decoration:underline; }
 .modal .m-msg .m-detail { display:block; margin-top:8px; color:var(--text-dim); font-size:12.5px; }
 .modal .m-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
 .modal .err { color:var(--red); font-size:12px; margin-top:-6px; margin-bottom:10px; min-height:1em; }
@@ -513,19 +529,6 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .icon-btn:disabled { opacity:.35; cursor:default; }
 .icon-btn:disabled:hover { color:var(--text-faint); background:transparent; }
 
-/* ---- bottom bar ---- */
-/* equal side columns keep the update notice on the window's true center,
-   however wide the version and button on the right are */
-.bottom-bar {
-  flex:0 0 auto; height:44px;
-  background:var(--bg-2); border-top:1px solid var(--border);
-  display:grid; grid-template-columns:1fr minmax(0, auto) 1fr;
-  align-items:center; gap:10px; padding:0 18px;
-}
-.bottom-bar .bar-left, .bottom-bar .bar-right { display:flex; align-items:center; gap:10px; }
-.bottom-bar .bar-right { justify-content:flex-end; }
-.bottom-bar .bar-center { display:flex; align-items:center; justify-content:center; min-width:0; }
-
 /* ---- top notice banners ---- */
 .notice-banner {
   display:flex; flex-direction:column; gap:8px; width:100%; box-sizing:border-box;
@@ -571,28 +574,17 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 }
 .estimate-notice:hover { background:color-mix(in srgb, var(--amber) 16%, transparent); }
 
-.dbg-toggle { display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none; }
-.dbg-toggle input { position:absolute; opacity:0; pointer-events:none; }
-.dbg-track { width:32px; height:17px; border-radius:999px; background:var(--panel-2); border:1px solid var(--border-2); position:relative; transition:all .14s; }
-.dbg-track::after { content:''; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:var(--text-faint); transition:all .14s; }
-.dbg-toggle input:checked + .dbg-track { background:var(--accent); border-color:var(--accent); }
-.dbg-toggle input:checked + .dbg-track::after { left:16px; background:#042b27; }
-.dbg-label { font-size:11.5px; color:var(--text-dim); }
-
-#updateNotice { font-size:11.5px; color:var(--text-dim); transition:opacity .5s ease; }
-#updateNotice a { color:var(--accent); text-decoration:none; font-weight:500; }
-#updateNotice a:hover { text-decoration:underline; }
-#verLabel { font-family:"JetBrains Mono", monospace; font-size:11px; color:var(--text-faint); }
-#updateBtn {
-  font-family:inherit; font-size:11.5px; font-weight:500; color:var(--text-dim);
-  background:transparent; border:1px solid var(--border-2);
-  border-radius:var(--radius-sm); padding:4px 10px;
-  cursor:pointer; transition:all .15s; white-space:nowrap;
-}
-#updateBtn:hover { border-color:var(--accent); color:var(--text); transform:translateY(-1px); }
-#updateBtn:active { transform:translateY(0); }
-#updateBtn:disabled { opacity:.38; cursor:not-allowed; transform:none; }
-
+/* About window. */
+.about-head { display:flex; align-items:center; gap:16px; margin-bottom:20px; }
+.about-glyph { width:64px; height:64px; border-radius:16px; flex:0 0 auto; display:block; box-shadow:0 0 24px var(--glow); }
+.about-head h3 { margin:0 0 4px; }
+.about-version { font-size:13px; color:var(--text-dim); }
+.about-by { font-family:"JetBrains Mono", monospace; font-size:11.5px; color:var(--text-faint); margin-top:3px; }
+.about-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:13.5px; margin-bottom:18px; }
+.about-links[hidden] { display:none; }
+.about-links a { color:var(--accent); text-decoration:none; font-weight:500; }
+.about-links a:hover { text-decoration:underline; }
+.about-links .sep { color:var(--text-faint); }
 /* ---- two-row entry form. The grid placements are inert while the form is
    flex; they engage when .entry-form goes grid, which happens below 1050px
    (its single row wraps below a 1042px viewport, measured) and whenever a
@@ -632,7 +624,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     <div class="brand">
       <img class="app-glyph" src="simple_account_balancer.png" alt="">
       <div class="brand-text">
-        <div class="title">Simple Account Balancer</div>
+        <div class="title" id="appTitle">Simple Account Balancer</div>
         <div class="byline">by <a onclick="openUrl('https://jde-projects.com')">JDE-Projects</a></div>
       </div>
     </div>
@@ -654,15 +646,8 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
       <div class="balance-upcoming"><em>(after all paid and pending transactions in the register)</em></div>
     </div>
     <div class="head-right">
-      <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-        </svg>
-      </button>
+      <button type="button" id="updateLabel" hidden>Update available</button>
+      <div class="menus" id="menuBar" role="menubar" aria-label="Application menu"></div>
     </div>
   </header>
 
@@ -1136,13 +1121,29 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     </div>
   </div>
 
-  <!-- update check failure modal -->
-  <div class="modal-scrim" id="updateErrModalScrim">
+  <div class="modal-scrim" id="updateModalScrim">
     <div class="modal">
-      <h3>Couldn't check for updates</h3>
-      <div class="m-msg" id="update-err-msg"></div>
+      <h3>Check for updates</h3>
+      <div class="m-msg" id="updateModalMsg"></div>
       <div class="m-foot">
-        <button class="btn" onclick="closeUpdateErrorModal()">Close</button>
+        <button class="btn" id="updateModalClose" onclick="closeUpdateModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-scrim" id="aboutModalScrim">
+    <div class="modal">
+      <div class="about-head">
+        <img class="about-glyph" src="simple_account_balancer.png" alt="">
+        <div>
+          <h3 id="aboutProductName">Simple Account Balancer</h3>
+          <div class="about-version" id="aboutVersion"></div>
+          <div class="about-by">by JDE-Projects</div>
+        </div>
+      </div>
+      <div class="about-links" id="aboutLinks"></div>
+      <div class="m-foot">
+        <button class="btn" id="aboutModalClose" onclick="closeAboutModal()">Close</button>
       </div>
     </div>
   </div>
@@ -1161,30 +1162,21 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     </div>
   </div>
 
-  <div class="bottom-bar">
-    <div class="bar-left">
-      <label class="dbg-toggle" title="Write a timestamped debug log next to the app. It records actions, errors, dates, and counts, never payees, amounts, balances, names, or file paths.">
-        <input type="checkbox" id="dbgToggle" onchange="onDebugToggle(this.checked)" />
-        <span class="dbg-track"></span>
-        <span class="dbg-label">Debug log</span>
-      </label>
-    </div>
-    <div class="bar-center">
-      <span id="updateNotice"></span>
-    </div>
-    <div class="bar-right">
-      <span id="verLabel"></span>
-      <button id="updateBtn">Check for updates</button>
-    </div>
-  </div>
-
 <script>
 function $(id){ return document.getElementById(id); }
 function api(){ return window.pywebview && window.pywebview.api; }
 function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-let STATE = { version:"1.0.0", theme:"dark", hasAccount:false, account:null, accounts:[],
-  backupFolder:null, backupFolderIsCustom:false, backupKeep:5, estimatedDueCount:0 };
+let STATE = { version:"1.0.0", theme:"dark", allowedThemes:["dark","light"], debugOn:false,
+  startupUpdateCheck:true, startupCheck:"pending",
+  updateLink:"https://github.com/JDE-Projects/Simple-Account-Balancer/blob/main/README.md#updating",
+  aboutLinks:[
+    {label:"Website", url:"https://jde-projects.com"},
+    {label:"GitHub", url:"https://github.com/JDE-Projects/Simple-Account-Balancer"},
+    {label:"Buy me a coffee", url:"https://ko-fi.com/jdeprojects"},
+  ], hasAccount:false, account:null, accounts:[], backupFolder:null,
+  backupFolderIsCustom:false, backupKeep:5, estimatedDueCount:0 };
+let UPDATE = {result:null, inFlight:null};
 let TX = [];
 let direction = "withdraw";
 let editingId = null;
@@ -1454,22 +1446,178 @@ function createRangeControl(container, onChange, opts){
   return { reset };
 }
 
-/* ---------- theme ---------- */
-function applyTheme(theme){
-  STATE.theme = theme;
-  document.body.classList.toggle("light", theme === "light");
+function showToast(text){ showErrorNotice(text); }
+function menusBlocked(){ return !!document.querySelector(".modal-scrim.open"); }
+
+const themeDefinitions = [
+  {key:"dark", label:"Dark"},
+  {key:"light", label:"Light"},
+];
+let currentTheme = "dark";
+let activeMenu = null;
+let menuFocusIndex = 0;
+const extensionKeyPattern = /^[a-z][a-z0-9-]{0,31}$/;
+
+function applyTheme(key){
+  Array.from(document.body.classList).filter(className => className.startsWith("theme-")).forEach(className => document.body.classList.remove(className));
+  document.body.classList.add("theme-" + key);
+  document.body.classList.toggle("light", key === "light");
+  currentTheme = key;
+  STATE.theme = key;
 }
-async function toggleTheme(){
-  const next = STATE.theme === "light" ? "dark" : "light";
-  applyTheme(next);
-  if (!api()) return;
-  const r = await api().save_theme(next);
-  // The theme change already took effect for this session; only persistence
-  // failed, so don't revert it visually, that would be more confusing.
+async function selectTheme(key){
+  if (key === currentTheme) return;
+  const prev = currentTheme;
+  applyTheme(key);
+  let r = null;
+  try { r = await api().save_theme(key); } catch (e) { r = null; }
   if (!r || !r.ok){
-    showErrorNotice((r && r.error) || "Theme won't be remembered: couldn't save settings next to the app.");
+    applyTheme(prev);
+    showToast("Could not save the theme setting. The theme was not changed.");
   }
 }
+async function setDebug(on){
+  let r = null;
+  try { r = await api().set_debug(on); } catch (error) { r = null; }
+  if (r && r.ok) STATE.debugOn = on;
+  else showToast("Couldn't change the debug log setting.");
+}
+async function setStartupUpdateCheck(on){
+  let r = null;
+  try { r = await api().save_startup_check(on); } catch (error) { r = null; }
+  if (r && r.ok) STATE.startupUpdateCheck = on;
+  else showToast("Couldn't save the setting. Check for updates at startup was not changed.");
+}
+async function viewReadme(){
+  let result = null;
+  try { result = await api().open_readme(); } catch (error) { result = null; }
+  if (!result || !result.ok) showToast((result && result.error) || "Couldn't open the README file.");
+}
+async function exitApplication(){
+  if (!api()) return;
+  const result = await api().close_app();
+  if (!result || !result.ok) showToast((result && result.error) || "Couldn't close the application.");
+}
+
+const menuDefinitions = [
+  {key:"file", label:"File", mnemonic:"F", build(){ return [
+    {id:"exit", label:"Exit", hint:"Alt+F4", action:exitApplication},
+  ]; }},
+  {key:"settings", label:"Settings", mnemonic:"S", build(){
+    const themes = themeDefinitions.filter(theme => STATE.allowedThemes.includes(theme.key));
+    return [
+      {heading:"Theme"},
+      ...themes.map(theme => ({id:"theme-" + theme.key, label:theme.label, checked:theme.key === currentTheme, radio:true, action:() => selectTheme(theme.key)})),
+      {separator:true},
+      {id:"debug", label:"Debug log", checked:STATE.debugOn, action:() => setDebug(!STATE.debugOn)},
+      {id:"startup-check", label:"Check for updates at startup", checked:STATE.startupUpdateCheck, action:() => setStartupUpdateCheck(!STATE.startupUpdateCheck)},
+    ];
+  }},
+  {key:"help", label:"Help", mnemonic:"H", build(){
+    const items = [];
+    if (UPDATE.result && UPDATE.result.update){
+      items.push({id:"update-available", label:"Update available (v" + UPDATE.result.version + ")", action:openUpdateModal});
+      items.push({separator:true});
+    }
+    items.push(
+      {id:"view-readme", label:"View README", action:viewReadme},
+      {id:"check-updates", label:"Check for updates", action:openUpdateModalAndCheck},
+      {separator:true},
+      {id:"about", label:"About", action:openAboutModal},
+    );
+    return items;
+  }},
+];
+
+function menuButton(index){ return $("menu-" + menuDefinitions[index].key); }
+function menuDropdown(index){ return $("menu-dropdown-" + menuDefinitions[index].key); }
+function enabledMenuItems(menu){ return Array.from(menu.querySelectorAll(".dd-item:not(:disabled)")); }
+function setMenuFocus(index){ const count = menuDefinitions.length; menuFocusIndex = (index + count) % count; menuDefinitions.forEach((definition, i) => { menuButton(i).tabIndex = i === menuFocusIndex ? 0 : -1; }); return menuButton(menuFocusIndex); }
+function closeMenus(returnFocus=false){ if (activeMenu === null) return; const closed = activeMenu; activeMenu = null; menuButton(closed).classList.remove("open"); menuButton(closed).setAttribute("aria-expanded", "false"); menuDropdown(closed).classList.remove("open"); if (returnFocus) setMenuFocus(closed).focus(); }
+function focusMenuItem(index){ if (activeMenu === null) return; const items = enabledMenuItems(menuDropdown(activeMenu)); if (items.length) items[(index + items.length) % items.length].focus(); }
+function openMenu(index, focusItem=false){ if (menusBlocked()) return; const count = menuDefinitions.length; index = (index + count) % count; if (activeMenu !== null && activeMenu !== index) closeMenus(); const button = setMenuFocus(index); if (!populateMenu(menuDefinitions[index], menuDropdown(index))) return; activeMenu = index; button.classList.add("open"); button.setAttribute("aria-expanded", "true"); menuDropdown(index).classList.add("open"); if (focusItem) focusMenuItem(0); }
+function reportExtensionError(message){ showToast(message); }
+function activateMenuItem(item){
+  if (item.disabled) return;
+  const action = item._menuAction;
+  closeMenus();
+  if (!action) return;
+  const onFailure = error => { if (item._menuExtension) reportExtensionError("Extension menu failed: " + (error && error.message ? error.message : String(error))); else showToast("Couldn't complete that menu action."); };
+  try { Promise.resolve(action()).catch(onFailure); } catch (error) { onFailure(error); }
+}
+function populateMenu(definition, menu){
+  const populate = () => {
+    menu.replaceChildren(); const entries = definition.build();
+    if (!Array.isArray(entries)) throw new Error("A menu build function must return an array.");
+    entries.forEach(entry => {
+      if (!entry || typeof entry !== "object") throw new Error("A menu entry must be an object.");
+      if (entry.heading){ if (typeof entry.heading !== "string") throw new Error("A menu heading must be a string."); const heading = document.createElement("div"); heading.className = "dd-heading"; heading.setAttribute("role", "presentation"); heading.textContent = entry.heading; menu.appendChild(heading); return; }
+      if (entry.separator){ const separator = document.createElement("div"); separator.className = "dd-sep"; separator.setAttribute("role", "separator"); menu.appendChild(separator); return; }
+      if (typeof entry.label !== "string") throw new Error("A menu item needs a string label.");
+      const item = document.createElement("button"); item.type = "button"; item.className = "dd-item"; item.dataset.menuItem = entry.id; item.tabIndex = -1; item.setAttribute("role", entry.checked === undefined ? "menuitem" : entry.radio ? "menuitemradio" : "menuitemcheckbox");
+      if (entry.checked !== undefined) item.setAttribute("aria-checked", String(!!entry.checked));
+      if (entry.title) item.title = entry.title;
+      if (entry.disabled){ item.disabled = true; item.setAttribute("aria-disabled", "true"); }
+      item._menuAction = entry.action; item._menuExtension = !!definition.extension;
+      const check = document.createElement("span"); check.className = "chk"; check.textContent = entry.checked ? "✓" : "";
+      const label = document.createElement("span"); label.textContent = entry.label;
+      const hint = document.createElement("span"); hint.className = "kbd"; hint.textContent = entry.hint || "";
+      item.append(check, label, hint); item.addEventListener("click", () => activateMenuItem(item)); menu.appendChild(item);
+    });
+  };
+  if (!definition.extension){ populate(); return true; }
+  try { populate(); return true; } catch (error) { menu.replaceChildren(); reportExtensionError("Extension menu failed: " + (error && error.message ? error.message : String(error))); return false; }
+}
+function renderMenuBar(){
+  closeMenus(); const bar = $("menuBar"); bar.replaceChildren();
+  menuDefinitions.forEach((definition, index) => {
+    const wrap = document.createElement("div"); wrap.className = "mb-wrap"; wrap.setAttribute("role", "none");
+    const button = document.createElement("button"); button.type = "button"; button.id = "menu-" + definition.key; button.className = "mb-item"; button.tabIndex = index === 0 ? 0 : -1; button.setAttribute("role", "menuitem"); button.setAttribute("aria-haspopup", "menu"); button.setAttribute("aria-expanded", "false"); button.setAttribute("aria-controls", "menu-dropdown-" + definition.key);
+    const pos = definition.mnemonic ? definition.label.toLowerCase().indexOf(definition.mnemonic.toLowerCase()) : -1;
+    button.innerHTML = pos === -1 ? esc(definition.label) : esc(definition.label.slice(0, pos)) + `<span class="mn">${esc(definition.label.charAt(pos))}</span>` + esc(definition.label.slice(pos + 1));
+    const menu = document.createElement("div"); menu.id = "menu-dropdown-" + definition.key; menu.className = "dd"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-labelledby", button.id); populateMenu(definition, menu);
+    button.addEventListener("click", () => { if (activeMenu === index) closeMenus(); else openMenu(index); }); button.addEventListener("mouseenter", () => { if (activeMenu !== null && activeMenu !== index) openMenu(index); }); wrap.append(button, menu); bar.appendChild(wrap);
+  });
+}
+function initMenuBar(savedTheme){
+  const known = themeDefinitions.some(theme => theme.key === savedTheme) && STATE.allowedThemes.includes(savedTheme);
+  applyTheme(known ? savedTheme : "dark");
+  renderMenuBar();
+  runStartupUpdateCheck();
+}
+document.addEventListener("click", e => { if (!$("menuBar").contains(e.target)) closeMenus(); });
+document.addEventListener("keydown", e => {
+  const plainAlt = !e.ctrlKey && !e.metaKey && !e.getModifierState("AltGraph");
+  if (e.key === "Alt" && plainAlt){ document.body.classList.add("show-mn"); return; }
+  const handled = () => { e.preventDefault(); e.stopPropagation(); };
+  if (e.altKey && plainAlt){ const index = menuDefinitions.findIndex(definition => definition.mnemonic && definition.mnemonic.toLowerCase() === e.key.toLowerCase()); if (index !== -1 && !menusBlocked()){ handled(); openMenu(index, true); } return; }
+  const target = e.target instanceof Element ? e.target : null; const topButton = target && target.closest(".mb-item"); const item = target && target.closest(".dd-item"); if (!topButton && !item) return; const step = e.key === "ArrowLeft" ? -1 : 1;
+  if (topButton){ const index = menuDefinitions.findIndex((definition, i) => menuButton(i) === topButton); if (["Enter", " ", "ArrowDown"].includes(e.key)){ handled(); openMenu(index, true); } else if (e.key === "ArrowLeft" || e.key === "ArrowRight"){ handled(); const wasOpen = activeMenu !== null; setMenuFocus(index + step).focus(); if (wasOpen) openMenu(index + step); } else if (e.key === "Escape" && activeMenu !== null){ handled(); closeMenus(true); } else if (e.key === "Tab"){ closeMenus(); } return; }
+  if (e.key === "Tab"){ closeMenus(true); return; }
+  const items = enabledMenuItems(item.closest("[role='menu']")); const at = items.indexOf(item);
+  if (e.key === "ArrowUp" || e.key === "ArrowDown"){ handled(); focusMenuItem(at + (e.key === "ArrowUp" ? -1 : 1)); } else if (e.key === "Home"){ handled(); focusMenuItem(0); } else if (e.key === "End"){ handled(); focusMenuItem(items.length - 1); } else if (e.key === "Enter" || e.key === " "){ handled(); activateMenuItem(item); } else if (e.key === "ArrowLeft" || e.key === "ArrowRight"){ handled(); openMenu(activeMenu + step, true); } else if (e.key === "Escape"){ handled(); closeMenus(true); }
+}, true);
+document.addEventListener("keyup", e => { if (e.key === "Alt") document.body.classList.remove("show-mn"); });
+window.addEventListener("blur", () => document.body.classList.remove("show-mn"));
+new MutationObserver(() => { if (activeMenu !== null && menusBlocked()) closeMenus(); }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
+
+window["Simple Account Balancer"] = {
+  addMenu(definition){
+    if (!definition || typeof definition.key !== "string" || !extensionKeyPattern.test(definition.key)) throw new Error("A menu key must use lowercase letters, digits, or hyphens and start with a letter.");
+    if (menuDefinitions.some(existing => existing.key === definition.key)) throw new Error('A menu with key "' + definition.key + '" is already registered.');
+    if (typeof definition.label !== "string" || !definition.label.trim()) throw new Error("A menu needs a non-empty label.");
+    if (typeof definition.build !== "function") throw new Error("A menu needs a build function.");
+    if (definition.mnemonic !== undefined && (typeof definition.mnemonic !== "string" || !/^[A-Za-z]$/.test(definition.mnemonic))) throw new Error("A menu mnemonic must be one letter.");
+    if (definition.mnemonic && menuDefinitions.some(existing => existing.mnemonic && existing.mnemonic.toLowerCase() === definition.mnemonic.toLowerCase())) throw new Error('A menu mnemonic "' + definition.mnemonic + '" is already registered.');
+    closeMenus(); const helpIndex = menuDefinitions.findIndex(existing => existing.key === "help"); menuDefinitions.splice(helpIndex, 0, {...definition, extension:true}); renderMenuBar();
+  },
+  addTheme(definition){
+    if (!definition || typeof definition.key !== "string" || !extensionKeyPattern.test(definition.key)) throw new Error("A theme key must use lowercase letters, digits, or hyphens and start with a letter.");
+    if (themeDefinitions.some(existing => existing.key === definition.key)) throw new Error('A theme with key "' + definition.key + '" is already registered.');
+    if (typeof definition.label !== "string" || !definition.label.trim()) throw new Error("A theme needs a non-empty label.");
+    themeDefinitions.push({key:definition.key, label:definition.label});
+  },
+};
 
 /* ---------- shared config apply + post-switch refresh ---------- */
 function applyConfig(cfg){
@@ -3229,16 +3377,12 @@ async function confirmDeleteAutopay(){
 
 /* ---------- misc bridge helpers ---------- */
 function openUrl(u){ if (api()) api().open_url(u); }
-async function onDebugToggle(on){
-  if (!api()) return;
-  const r = await api().set_debug(on);
-  if (r) $("dbgToggle").checked = !!r.enabled;
-}
 /* Called from Python when the debug log can't write or can't delete an old
    log. A failed write turns logging off, so the toggle follows the real state. */
 window.onDebugLogWarning = function(text, enabled){
   showErrorNotice(text);
-  $("dbgToggle").checked = !!enabled;
+  STATE.debugOn = !!enabled;
+  renderMenuBar();
 };
 
 /* ---------- error notice (top banner, dismissible for the session) ---------- */
@@ -3269,48 +3413,42 @@ function dismissAutopayNotice(){
   $("autopayNotice").style.display = "none";
 }
 
-/* ---------- update check ---------- */
-function fadeNotice(){
-  const notice = $("updateNotice");
-  setTimeout(() => {
-    notice.style.opacity = "0";
-    setTimeout(() => { notice.textContent = ""; notice.style.opacity = "1"; }, 500);
-  }, 5000);
+let updateModalReturnFocus = null;
+// Menus refill each time they open, so the Help item needs no rebuild here; a
+// rebuild would close a menu the user has open when a check finishes.
+function refreshUpdateIndicators(){ $("updateLabel").hidden = !(UPDATE.result && UPDATE.result.update); }
+function renderUpdateModal(){
+  const message = $("updateModalMsg");
+  if (UPDATE.inFlight) message.textContent = "Checking for updates…";
+  else if (UPDATE.result && UPDATE.result.update) message.innerHTML = "Version v" + esc(UPDATE.result.version) + " is available. <a href=\"" + esc(STATE.updateLink) + "\" target=\"_blank\" rel=\"noopener\">Get it on GitHub</a>";
+  else if (UPDATE.result && UPDATE.result.offline){ const heading = document.createElement("div"); heading.textContent = "Couldn't reach GitHub to check for updates."; const reason = document.createElement("div"); reason.textContent = UPDATE.result.reason || "The app couldn't run the update check."; message.replaceChildren(heading, reason); }
+  else if (UPDATE.result) message.textContent = "You're on the latest version (v" + UPDATE.result.current + ").";
+  else message.textContent = "Checking for updates…";
 }
-function openUpdateErrorModal(reason){
-  $("update-err-msg").textContent = reason;
-  $("updateErrModalScrim").classList.add("open");
+function openUpdateModal(){ if (!$("updateModalScrim").classList.contains("open")){ updateModalReturnFocus = document.activeElement; $("updateModalScrim").classList.add("open"); setTimeout(() => $("updateModalClose").focus(), 0); } renderUpdateModal(); }
+function closeUpdateModal(){ $("updateModalScrim").classList.remove("open"); if (updateModalReturnFocus && typeof updateModalReturnFocus.focus === "function") updateModalReturnFocus.focus(); updateModalReturnFocus = null; }
+function runUpdateCheck(){
+  if (UPDATE.inFlight) return UPDATE.inFlight;
+  UPDATE.inFlight = (async () => { let result = null; try { result = await api().check_update(); if (!result) throw new Error("Empty update result"); } catch (error) { result = {offline:true, reason:"The app couldn't run the update check."}; } UPDATE.result = result; UPDATE.inFlight = null; refreshUpdateIndicators(); if ($("updateModalScrim").classList.contains("open")) renderUpdateModal(); return result; })();
+  if ($("updateModalScrim").classList.contains("open")) renderUpdateModal(); return UPDATE.inFlight;
 }
-function closeUpdateErrorModal(){
-  $("updateErrModalScrim").classList.remove("open");
+async function openUpdateModalAndCheck(){ openUpdateModal(); await runUpdateCheck(); }
+async function runStartupUpdateCheck(){ if (!STATE.startupUpdateCheck){ STATE.startupCheck = "skipped"; return; } STATE.startupCheck = "running"; try { await runUpdateCheck(); } finally { STATE.startupCheck = "ran"; } }
+$("updateLabel").onclick = openUpdateModal;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("updateModalScrim").classList.contains("open")){ e.preventDefault(); closeUpdateModal(); } });
+
+let aboutModalReturnFocus = null;
+function openAboutModal(){
+  aboutModalReturnFocus = document.activeElement;
+  $("aboutProductName").textContent = $("appTitle").textContent;
+  $("aboutVersion").textContent = "Version " + STATE.version;
+  const links = $("aboutLinks"); links.replaceChildren();
+  STATE.aboutLinks.forEach((link, index) => { if (index){ const sep = document.createElement("span"); sep.className = "sep"; sep.textContent = "·"; links.appendChild(sep); } const anchor = document.createElement("a"); anchor.href = link.url; anchor.target = "_blank"; anchor.rel = "noopener"; anchor.textContent = link.label; links.appendChild(anchor); });
+  links.hidden = STATE.aboutLinks.length === 0;
+  $("aboutModalScrim").classList.add("open"); setTimeout(() => $("aboutModalClose").focus(), 0);
 }
-$("updateBtn").onclick = async () => {
-  const btn = $("updateBtn");
-  const notice = $("updateNotice");
-  btn.disabled = true;
-  btn.textContent = "Checking…";
-  notice.style.opacity = "1";
-  notice.innerHTML = "";
-  try {
-    const r = await api().check_update();
-    if (r && r.update) {
-      notice.innerHTML = 'Update available: <a href="https://github.com/JDE-Projects/Simple-Account-Balancer/blob/main/README.md#updating" target="_blank" rel="noopener">v' + esc(r.version) + '</a>';
-    } else if (r && r.offline) {
-      notice.textContent = "Couldn't reach GitHub to check for updates.";
-      fadeNotice();
-      openUpdateErrorModal(r.reason || "The app couldn't run the update check.");
-    } else {
-      notice.textContent = "You're on the latest version (v" + esc(r.current) + ")";
-      fadeNotice();
-    }
-  } catch (e) {
-    notice.textContent = "Couldn't reach GitHub to check for updates.";
-    fadeNotice();
-    openUpdateErrorModal("The app couldn't run the update check.");
-  }
-  btn.disabled = false;
-  btn.textContent = "Check for updates";
-};
+function closeAboutModal(){ $("aboutModalScrim").classList.remove("open"); if (aboutModalReturnFocus && typeof aboutModalReturnFocus.focus === "function") aboutModalReturnFocus.focus(); aboutModalReturnFocus = null; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("aboutModalScrim").classList.contains("open")){ e.preventDefault(); closeAboutModal(); } });
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -3320,9 +3458,13 @@ async function boot(){
   const cfg = await api().get_config();
   if (!cfg || !cfg.ok) return;
   STATE.version = cfg.version;
+  STATE.allowedThemes = Array.isArray(cfg.themes) ? cfg.themes : ["dark","light"];
+  STATE.startupUpdateCheck = cfg.startup_update_check !== false;
+  STATE.debugOn = !!cfg.debug_on;
+  STATE.updateLink = cfg.update_link || STATE.updateLink;
+  STATE.aboutLinks = Array.isArray(cfg.about_links) ? cfg.about_links : STATE.aboutLinks;
   applyConfig(cfg);
-  applyTheme(cfg.theme || "dark");
-  $("verLabel").textContent = "v" + (STATE.version || "1.0.0");
+  initMenuBar(cfg.theme || "dark");
   if (cfg.backup_notice){
     showBackupNotice(cfg.backup_notice);
   }
@@ -3340,11 +3482,6 @@ async function boot(){
     showFirstRunView();
   }
 
-  // quiet startup update check, silent on failure
-  const r = await api().check_update();
-  if (r && r.update){
-    $("updateNotice").innerHTML = 'Update available: <a href="https://github.com/JDE-Projects/Simple-Account-Balancer/blob/main/README.md#updating" target="_blank" rel="noopener">v' + esc(r.version) + '</a>';
-  }
 }
 window.addEventListener("pywebviewready", boot);
 </script>
