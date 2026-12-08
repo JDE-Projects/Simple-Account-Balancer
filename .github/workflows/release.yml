@@ -5,7 +5,7 @@ on:
     tags: ['v*']
 jobs:
   release:
-    uses: JDE-Projects/Build-Tools/.github/workflows/release.yml@3497508661e43a8ea805ad1d31f2f22beaf3efa8 # Build-Tools main (CI checks: ruff, import, pytest, runtime lock check; draft-then-publish)
+    uses: JDE-Projects/Build-Tools/.github/workflows/release.yml@acc705675506abbcebfba4f465237266a5b135c7 # Build-Tools main (CI checks: ruff, import, pytest, runtime lock check; draft-then-publish)
     permissions:
       id-token: write
       attestations: write
@@ -13,7 +13,6 @@ jobs:
     with:
       app_name: SimpleAccountBalancer
       dist_subfolder: "Simple Account Balancer"
-      python_version: "3.14"
       build_command: "Build_Simple_Account_Balancer.bat"
       app_id: "ecf669e1-0749-43af-86c3-f74c48bc21f3"
       entry_script: "simple_account_balancer.py"
