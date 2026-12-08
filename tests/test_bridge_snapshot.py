@@ -26,6 +26,7 @@ PUBLIC_API_SIGNATURES = [
     ("delete_transaction", "(self, transaction_id)"),
     ("discard_restore_file", "(self, token)"),
     ("export_csv", "(self, account_id, from_date, to_date, range_label='')"),
+    ("export_range_preview", "(self, account_id, from_date, to_date, range_label='')"),
     ("find_compare_matches", "(self, account_id=None, amount=None, from_date=None, to_date=None)"),
     ("get_account", "(self, account_id)"),
     ("get_autopays", "(self, account_id)"),

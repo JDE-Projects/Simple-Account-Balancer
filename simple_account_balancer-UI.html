@@ -426,7 +426,11 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .modal { background:linear-gradient(180deg, var(--panel), var(--bg-2));
   border:1px solid var(--border); border-radius:var(--radius); padding:22px 24px;
   width:380px; max-width:90vw; box-shadow:0 14px 44px rgba(0,0,0,.4); }
-.modal.export-modal { width:max-content; max-width:90vw; }
+.modal.export-modal { min-width:440px; width:max-content; max-width:90vw; }
+.export-modal .range-ctl { width:100%; }
+.export-modal .range-select { width:100%; }
+.export-modal .range-ctl:has(.range-custom[style*="display: flex"]) .range-select { width:auto; flex:0 0 auto; }
+.export-range-description { margin-top:8px; color:var(--text-dim); font-size:12.5px; line-height:1.45; }
 .modal h3 { margin:0 0 16px; font-size:15px; font-weight:700; }
 .modal .m-msg { font-size:13.5px; color:var(--text); margin-bottom:18px; line-height:1.55; }
 .modal .m-msg a { color:var(--accent); text-decoration:none; font-weight:500; }
@@ -947,7 +951,14 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
   <div class="modal-scrim" id="exportModalScrim">
     <div class="modal export-modal">
       <h3>Export CSV</h3>
-      <div id="exportRangeSlot"></div>
+      <div class="fld-mini">
+        <label for="exportRangeSlot">Date range</label>
+        <div id="exportRangeSlot"></div>
+      </div>
+      <div class="export-range-description">
+        <div id="export-range-text"></div>
+        <div id="export-count-text"></div>
+      </div>
       <div class="err" id="export-err"></div>
       <div class="export-note" id="export-note" style="display:none;"></div>
       <div class="m-foot">
@@ -1201,7 +1212,8 @@ let finderOpen = false;
 
 /* ---------- account switcher, CSV export, backups, restore ---------- */
 let accountMenuOpen = false;
-let exportRange = { from:null, to:null, label:null };
+let exportRange = { from:null, to:null, label:null, token:null };
+let exportPreviewSequence = 0;
 let pendingDeleteAccountName = null;
 let accountsEditingAccount = null;
 let accountsOriginalValues = null;
@@ -1358,24 +1370,34 @@ function attachSuggest(input, getItems, onPick, opts){
 
 /* ---------- shared date-range control (register / Compare / CSV export) ----------
    createRangeControl(container, onChange, opts): renders presets + a Custom
-   from/to pair into container, emits {from, to, label} on every change.
+   from/to pair into container, emits {from, to, label, token} on every change.
    Presets: the last N dates counting today, no upper bound. Custom: both ends.
    opts.allowAll (used only by CSV export) adds an "All history" choice
-   ahead of the presets and makes it the default; it emits {from:null, to:null}. */
+   ahead of the presets and makes it the default; opts.calendarPresets adds
+   calendar ranges after the last-N choices. */
 function createRangeControl(container, onChange, opts){
   opts = opts || {};
   const PRESETS = [
-    { key:"7", days:7, label:"Last 7 Days" },
-    { key:"14", days:14, label:"Last 14 Days" },
-    { key:"30", days:30, label:"Last 30 Days" },
-    { key:"90", days:90, label:"Last 90 Days" },
+    { key:"7", days:7, label:"Last 7 Days", token:"Last7Days" },
+    { key:"14", days:14, label:"Last 14 Days", token:"Last14Days" },
+    { key:"30", days:30, label:"Last 30 Days", token:"Last30Days" },
+    { key:"90", days:90, label:"Last 90 Days", token:"Last90Days" },
+  ];
+  const CALENDAR_PRESETS = [
+    { key:"this-month", label:"This month", token:"ThisMonth" },
+    { key:"last-month", label:"Last month", token:"LastMonth" },
+    { key:"this-year", label:"This year", token:"ThisYear" },
+    { key:"last-year", label:"Last year", token:"LastYear" },
   ];
   const allOption = opts.allowAll ? `<option value="all">All history</option>` : "";
+  const calendarOptions = opts.calendarPresets
+    ? CALENDAR_PRESETS.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join("") : "";
   container.innerHTML = `
     <div class="range-ctl">
       <select class="range-select">
         ${allOption}
         ${PRESETS.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join("")}
+        ${calendarOptions}
         <option value="custom">Custom</option>
       </select>
       <div class="range-custom" style="display:none;">
@@ -1399,12 +1421,17 @@ function createRangeControl(container, onChange, opts){
       const from = fromInput.value;
       const to = toInput.value;
       if (!from || !to) return;
-      onChange({ from, to, label: `${from} to ${to}` });
+      onChange({ from, to, label: `${from} to ${to}`, token:"CustomRange" });
     } else if (sel.value === "all"){
-      onChange({ from: null, to: null, label: "All history" });
+      onChange({ from: null, to: null, label: "All history", token:"AllHistory" });
     } else {
       const preset = PRESETS.find(p => p.key === sel.value);
-      onChange({ from: rangeStartIso(preset.days), to: null, label: preset.label });
+      if (preset){
+        onChange({ from: rangeStartIso(preset.days), to: null, label: preset.label, token:preset.token });
+      } else {
+        const calendarPreset = CALENDAR_PRESETS.find(p => p.key === sel.value);
+        onChange({ from: null, to: null, label: calendarPreset.label, token:calendarPreset.token });
+      }
     }
   }
   sel.addEventListener("change", () => {
@@ -2935,9 +2962,26 @@ function openExportModal(){
   note.textContent = "";
   $("export-btn").disabled = false;
   $("export-btn").textContent = "Export";
+  $("export-range-text").textContent = "";
+  $("export-count-text").textContent = "";
   createRangeControl($("exportRangeSlot"), (range) => {
-    exportRange = { from: range.from, to: range.to, label: range.label };
-  }, { allowAll: true });
+    exportRange = { from: range.from, to: range.to, label: range.label, token: range.token };
+    const requestSequence = ++exportPreviewSequence;
+    api().export_range_preview(STATE.account.id, range.from, range.to, range.token).then((result) => {
+      if (requestSequence !== exportPreviewSequence) return;
+      if (result && result.ok){
+        $("export-range-text").textContent = result.range_text;
+        $("export-count-text").textContent = result.count_text;
+      } else {
+        $("export-range-text").textContent = "";
+        $("export-count-text").textContent = (result && result.error) || "Couldn't count the transactions in this range.";
+      }
+    }).catch(() => {
+      if (requestSequence !== exportPreviewSequence) return;
+      $("export-range-text").textContent = "";
+      $("export-count-text").textContent = "Couldn't count the transactions in this range.";
+    });
+  }, { allowAll: true, calendarPresets: true });
   $("exportModalScrim").classList.add("open");
 }
 function closeExportModal(){
@@ -2949,11 +2993,7 @@ async function runExport(){
   if (!api() || !STATE.account) return;
   const btn = $("export-btn");
   btn.disabled = true;
-  const label = exportRange.label || "";
-  const rangeToken = label === "All history" ? "AllHistory"
-    : label.startsWith("Last ") ? label.replace(/\s+/g, "")
-    : "CustomRange";
-  const r = await api().export_csv(STATE.account.id, exportRange.from, exportRange.to, rangeToken);
+  const r = await api().export_csv(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
   btn.disabled = false;
   if (!r || !r.ok){
     errEl.textContent = (r && r.error) || "Something went wrong.";

@@ -1,5 +1,6 @@
 """CSV export: user-typed text can never run as a spreadsheet formula."""
 import csv
+import datetime
 
 import pytest
 
@@ -32,34 +33,28 @@ def _row(payee="Store", category="Food", notes="", amount_cents=-500, balance_ce
     }
 
 
+def test_export_rows_header_is_first_line():
+    rows = sab.csv_export_rows([_row()])
+    assert rows[0] == ["Date", "Payee / Description", "Category", "Notes", "Withdraw", "Deposit", "Balance"]
+
+
 def test_csv_export_rows_guards_every_user_text_field():
-    rows = sab.csv_export_rows(
-        "=Checking", "All history", "2024-02-01",
-        [_row(payee="=cmd", category="+cat", notes="@note")],
-    )
-    assert rows[0] == ["'=Checking", "All history", "Exported 2024-02-01"]
-    assert rows[2][1:4] == ["'=cmd", "'+cat", "'@note"]
+    rows = sab.csv_export_rows([_row(payee="=cmd", category="+cat", notes="@note")])
+    assert rows[1][1:4] == ["'=cmd", "'+cat", "'@note"]
 
 
 def test_csv_export_rows_guards_transaction_date():
-    rows = sab.csv_export_rows("Checking", "All history", "2024-02-01", [_row(date='=HYPERLINK("x")')])
-    assert rows[2][0] == "'=HYPERLINK(\"x\")"
-
-
-def test_csv_export_rows_guards_range_text():
-    rows = sab.csv_export_rows("Checking", "=1 to today", "2024-02-01", [])
-    assert rows[0][1] == "'=1 to today"
+    rows = sab.csv_export_rows([_row(date='=HYPERLINK("x")')])
+    assert rows[1][0] == "'=HYPERLINK(\"x\")"
 
 
 def test_csv_export_rows_keeps_dates_and_amounts_plain():
-    rows = sab.csv_export_rows(
-        "Checking", "2024-01-01 to today", "2024-02-01",
-        [_row(amount_cents=-500, balance_cents=-500), _row(amount_cents=1250, balance_cents=750)],
-    )
-    assert rows[1] == ["Date", "Payee / Description", "Category", "Notes", "Withdraw", "Deposit", "Balance"]
-    assert rows[2][0] == "2024-01-02"
-    assert rows[2][4:] == ["5.00", "", "-5.00"]
-    assert rows[3][4:] == ["", "12.50", "7.50"]
+    rows = sab.csv_export_rows([
+        _row(amount_cents=-500, balance_cents=-500), _row(amount_cents=1250, balance_cents=750),
+    ])
+    assert rows[1][0] == "2024-01-02"
+    assert rows[1][4:] == ["5.00", "", "-5.00"]
+    assert rows[2][4:] == ["", "12.50", "7.50"]
 
 
 def test_export_csv_writes_guarded_file(tmp_path, monkeypatch):
@@ -83,5 +78,174 @@ def test_export_csv_writes_guarded_file(tmp_path, monkeypatch):
 
     with open(result["path"], encoding="utf-8-sig", newline="") as f:
         rows = list(csv.reader(f))
-    assert rows[0][0] == "'-Checking"
-    assert rows[2] == ["2024-01-02", "'=HYPERLINK(\"http://x\")", "'+Food", "'@x", "5.00", "", "-5.00"]
+    assert rows[0] == ["Date", "Payee / Description", "Category", "Notes", "Withdraw", "Deposit", "Balance"]
+    assert rows[1] == ["2024-01-02", "'=HYPERLINK(\"http://x\")", "'+Food", "'@x", "5.00", "", "-5.00"]
+
+
+def test_calendar_preset_this_month():
+    assert sab.calendar_preset_range("ThisMonth", datetime.date(2026, 3, 15)) == ("2026-03-01", "2026-03-15")
+
+
+def test_calendar_preset_last_month():
+    assert sab.calendar_preset_range("LastMonth", datetime.date(2026, 3, 15)) == ("2026-02-01", "2026-02-28")
+
+
+def test_calendar_preset_last_month_in_january():
+    assert sab.calendar_preset_range("LastMonth", datetime.date(2026, 1, 10)) == ("2025-12-01", "2025-12-31")
+
+
+def test_calendar_preset_last_month_leap_february():
+    assert sab.calendar_preset_range("LastMonth", datetime.date(2024, 3, 5)) == ("2024-02-01", "2024-02-29")
+
+
+def test_calendar_preset_this_year():
+    assert sab.calendar_preset_range("ThisYear", datetime.date(2026, 3, 15)) == ("2026-01-01", "2026-03-15")
+
+
+def test_calendar_preset_last_year():
+    assert sab.calendar_preset_range("LastYear", datetime.date(2026, 3, 15)) == ("2025-01-01", "2025-12-31")
+
+
+def test_calendar_preset_unknown_token_raises():
+    with pytest.raises(ValueError):
+        sab.calendar_preset_range("Last30Days", datetime.date(2026, 3, 15))
+
+
+def test_describe_range_same_year():
+    assert sab.describe_export_range("2026-11-01", "2026-11-30", 14) == (
+        "November 1 to November 30, 2026", "14 transactions"
+    )
+
+
+def test_describe_range_across_years():
+    assert sab.describe_export_range("2025-12-01", "2026-01-31", 2) == (
+        "December 1, 2025 to January 31, 2026", "2 transactions"
+    )
+
+
+def test_describe_range_single_day():
+    assert sab.describe_export_range("2026-11-30", "2026-11-30", 1) == (
+        "November 30, 2026", "1 transaction"
+    )
+
+
+def test_describe_range_from_only():
+    assert sab.describe_export_range("2026-11-09", "", 3) == (
+        "November 9, 2026 onward", "3 transactions"
+    )
+
+
+def test_describe_range_to_only():
+    assert sab.describe_export_range("", "2026-11-30", 3) == (
+        "Through November 30, 2026", "3 transactions"
+    )
+
+
+def test_describe_range_all_dates_empty():
+    assert sab.describe_export_range("", "", 0) == (
+        "All dates", "No transactions in this range"
+    )
+
+
+def _freeze_export_today(monkeypatch, iso_date):
+    real_date = datetime.date
+
+    class FrozenDate(real_date):
+        @classmethod
+        def today(cls):
+            return cls.fromisoformat(iso_date)
+
+    monkeypatch.setattr(sab.datetime, "date", FrozenDate)
+
+
+def test_export_snapshot_last_month_filters_rows(tmp_path, monkeypatch):
+    _freeze_export_today(monkeypatch, "2026-01-10")
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    api._conn.executemany(
+        "INSERT INTO transactions "
+        "(account_id, date, payee, category, notes, amount_cents, cleared, estimated, sort_key, created_at) "
+        "VALUES (1, ?, ?, '', '', 100, 0, 0, ?, '2025-01-01')",
+        [(date, date, index) for index, date in enumerate(("2025-11-30", "2025-12-01", "2025-12-31", "2026-01-01"), 1)],
+    )
+    api._conn.commit()
+    snapshot = api._export_csv_snapshot(1, "", "", "LastMonth")
+    assert sorted(row["date"] for row in snapshot["rows"]) == ["2025-12-01", "2025-12-31"]
+
+
+def test_export_filename_custom_range_uses_dates(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    snapshot = api._export_csv_snapshot(1, "2026-11-01", "2026-11-30", "CustomRange")
+    assert "_Export_2026-11-01_to_2026-11-30_" in snapshot["default_name"]
+
+
+def test_export_filename_preset_token(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    snapshot = api._export_csv_snapshot(1, "", "", "LastMonth")
+    assert "_Export_LastMonth_" in snapshot["default_name"]
+
+
+def test_export_filename_unknown_label_falls_back(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    snapshot = api._export_csv_snapshot(1, "", "", "Bogus")
+    assert "_Export_AllHistory_" in snapshot["default_name"]
+
+
+def test_export_csv_last_month_writes_header_then_month_rows(tmp_path, monkeypatch):
+    _freeze_export_today(monkeypatch, "2026-12-08")
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    api._conn.executemany(
+        "INSERT INTO transactions "
+        "(account_id, date, payee, category, notes, amount_cents, cleared, estimated, sort_key, created_at) "
+        "VALUES (1, ?, ?, '', '', -100, 0, 0, ?, '2024-01-01')",
+        [(date, date, index) for index, date in enumerate(("2026-10-31", "2026-11-01", "2026-11-30", "2026-12-01"), 1)],
+    )
+    api._conn.commit()
+    out_path = tmp_path / "last-month"
+
+    class Window:
+        def create_file_dialog(self, *_args, **_kwargs):
+            return (str(out_path),)
+
+    api.set_window(Window())
+    result = api.export_csv(1, None, None, "LastMonth")
+    assert result["ok"] is True and result["count"] == 2
+
+    with open(result["path"], encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    assert rows[0] == ["Date", "Payee / Description", "Category", "Notes", "Withdraw", "Deposit", "Balance"]
+    assert sorted(row[0] for row in rows[1:]) == ["2026-11-01", "2026-11-30"]
+
+
+def test_export_range_preview_last_month(tmp_path, monkeypatch):
+    _freeze_export_today(monkeypatch, "2026-12-08")
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    api._conn.executemany(
+        "INSERT INTO transactions "
+        "(account_id, date, payee, category, notes, amount_cents, cleared, estimated, sort_key, created_at) "
+        "VALUES (1, ?, ?, '', '', 100, 0, 0, ?, '2024-01-01')",
+        [(date, date, index) for index, date in enumerate(("2026-10-31", "2026-11-01", "2026-11-30", "2026-12-01"), 1)],
+    )
+    api._conn.commit()
+
+    result = api.export_range_preview(1, None, None, "LastMonth")
+
+    assert result == {
+        "ok": True,
+        "range_text": "November 1 to November 30, 2026",
+        "count_text": "2 transactions",
+        "count": 2,
+    }
+
+
+def test_export_range_preview_reports_failure(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+
+    def snapshot_fails(*_args):
+        raise RuntimeError("snapshot failed")
+
+    monkeypatch.setattr(api, "_export_csv_snapshot", snapshot_fails)
+
+    assert api.export_range_preview(1, None, None, "AllHistory") == {
+        "ok": False,
+        "error": "Couldn't count the transactions in this range.",
+    }

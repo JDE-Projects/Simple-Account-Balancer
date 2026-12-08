@@ -8,6 +8,11 @@
       "script": "tools/ui_check/smoke.js",
       "timeout_s": 120
     },
+    "export-presets": {
+      "script": "tools/ui_check/export_presets.js",
+      "fixture": "tools/ui_check/fixture_export_presets.py",
+      "timeout_s": 120
+    },
     "first-run-restore": {
       "script": "tools/ui_check/first_run_restore.js",
       "fixture": "tools/ui_check/fixture_first_run_restore.py",
