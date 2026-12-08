@@ -111,6 +111,7 @@ body.light {
 }
 .acct-menu.open { display:block; }
 .acct-menu-item {
+  width:100%; border:0; background:transparent; font:inherit; text-align:left;
   display:flex; align-items:center; gap:8px; padding:7px 9px; font-size:12.5px; color:var(--text);
   cursor:pointer; border-radius:6px; transition:.15s; white-space:nowrap;
 }
@@ -629,6 +630,19 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 @media (max-width: 720px) {
   .col-category { display:none; }
 }
+
+/* ---- keyboard focus ---- */
+/* One teal ring for whatever the keyboard lands on. The gap left by the
+   offset keeps the ring readable against teal fills. Text fields and
+   dropdown lists keep their teal border instead. The exclusions sit inside
+   :where() so this rule stays weak and the narrower focus rules above (menu
+   items, the accounts list) still win. The register and Compare tables are
+   kept out of the Tab order and never show the ring: their pinned
+   column-header row would cover its top edge. */
+:focus-visible:not(:where(input:not([type="checkbox"],[type="radio"]),select,textarea)),
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.table-wrap:focus-visible { outline:none; }
 </style>
 </head>
 <body>
@@ -763,7 +777,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
       </div>
     </div>
 
-    <div class="table-wrap" id="tableWrap">
+    <div class="table-wrap" id="tableWrap" tabindex="-1">
       <table class="register" id="registerTable" style="display:none;">
         <thead>
           <tr>
@@ -826,7 +840,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
       </div>
     </div>
 
-    <div class="table-wrap" id="compareTableWrap">
+    <div class="table-wrap" id="compareTableWrap" tabindex="-1">
       <table class="register" id="compareTable" style="display:none;">
         <thead>
           <tr>
@@ -2404,6 +2418,8 @@ function openAccountsModal(){
   pendingDeleteAccountName = null;
   $("accountsModalScrim").classList.add("open");
   setAccountsEmpty();
+  const firstRow = $("accountsList").querySelector(".acct-menu-item");
+  if (firstRow) firstRow.focus();
 }
 function closeAccountsModal(){
   $("accountsModalScrim").classList.remove("open");
@@ -2574,14 +2590,14 @@ function openAccountMenu(){
   const menu = $("acctMenu");
   const items = STATE.accounts.map(a => {
     const isActive = STATE.account && a.id === STATE.account.id;
-    return `<div class="acct-menu-item" data-id="${a.id}" onclick="pickAccount(${a.id})">
+    return `<button type="button" class="acct-menu-item" tabindex="-1" data-id="${a.id}" onclick="pickAccount(${a.id})">
       <span class="acct-menu-check">${isActive ? "&#10003;" : ""}</span>
       <span>${esc(a.name)}</span>
-    </div>`;
+    </button>`;
   }).join("");
   menu.innerHTML = items +
     `<div class="acct-menu-sep"></div>
-     <div class="acct-menu-item" onclick="closeAccountMenu(); openAccountsModal()">Manage accounts</div>`;
+     <button type="button" class="acct-menu-item" tabindex="-1" onclick="closeAccountMenu(); openAccountsModal()">Manage accounts</button>`;
   const trigger = $("acctTrigger");
   const r = trigger.getBoundingClientRect();
   menu.style.left = r.left + "px";
@@ -2589,6 +2605,8 @@ function openAccountMenu(){
   menu.classList.add("open");
   trigger.classList.add("open");
   accountMenuOpen = true;
+  const activeRow = menu.querySelector(".acct-menu-item[data-id=\"" + (STATE.account && STATE.account.id) + "\"]");
+  (activeRow || menu.querySelector(".acct-menu-item")).focus();
 }
 function closeAccountMenu(){
   if (!accountMenuOpen) return;
@@ -2601,11 +2619,30 @@ document.addEventListener("mousedown", (e) => {
   if (e.target.closest("#acctMenu") || e.target.closest("#acctTrigger")) return;
   closeAccountMenu();
 });
+$("acctTrigger").addEventListener("mousedown", (e) => {
+  if (accountMenuOpen) e.preventDefault();
+});
+$("acctMenu").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  const rows = [...$("acctMenu").querySelectorAll(".acct-menu-item")];
+  const index = rows.indexOf(document.activeElement);
+  if (index < 0) return;
+  e.preventDefault();
+  rows[Math.max(0, Math.min(rows.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)))].focus();
+});
+$("acctMenu").addEventListener("focusout", (e) => {
+  if (accountMenuOpen && !$("acctMenu").contains(e.relatedTarget)) closeAccountMenu();
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && accountMenuOpen) closeAccountMenu();
+  if (e.key === "Escape" && accountMenuOpen){
+    e.preventDefault();
+    closeAccountMenu();
+    $("acctTrigger").focus();
+  }
 });
 async function pickAccount(id){
   closeAccountMenu();
+  $("acctTrigger").focus();
   if (!api() || (STATE.account && id === STATE.account.id)) return;
   const r = await api().set_active_account(id);
   if (!r || !r.ok){
