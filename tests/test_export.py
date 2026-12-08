@@ -5,6 +5,7 @@ import datetime
 import pytest
 
 import app.services.export as sab
+from app import platform_win
 from test_rollback import _make_api
 
 
@@ -249,3 +250,104 @@ def test_export_range_preview_reports_failure(tmp_path, monkeypatch):
         "ok": False,
         "error": "Couldn't count the transactions in this range.",
     }
+
+
+def test_clipboard_text_header_first():
+    first_line = sab.clipboard_text([_row()]).split("\r\n")[0]
+    assert first_line.split("\t") == sab.csv_export_rows([])[0]
+
+
+def test_clipboard_text_rows_match_csv_rows():
+    rows = [_row(), _row(payee="Deposit", amount_cents=1250, balance_cents=750)]
+    copied_rows = [line.split("\t") for line in sab.clipboard_text(rows).split("\r\n")[:-1]]
+    assert copied_rows == sab.csv_export_rows(rows)
+
+
+def test_clipboard_text_guards_formulas():
+    copied = sab.clipboard_text([_row(payee="=1+1", category="+x", notes="@SUM(A1)")])
+    assert [cell.startswith("'") for cell in copied.split("\r\n")[1].split("\t")[1:4]] == [True, True, True]
+
+
+def test_clipboard_text_flattens_tabs_and_newlines():
+    copied = sab.clipboard_text([_row(payee="a\tb", notes="line1\r\nline2\nline3")])
+    lines = copied.split("\r\n")[:-1]
+    assert len(lines) == 2
+    assert all(len(line.split("\t")) == 7 for line in lines)
+    assert lines[1].split("\t")[1:4] == ["a b", "Food", "line1 line2 line3"]
+
+
+def test_clipboard_text_guard_survives_flattening():
+    copied = sab.clipboard_text([_row(payee="\t=1")])
+    assert copied.split("\r\n")[1].split("\t")[1] == "' =1"
+
+
+def test_clipboard_text_ends_with_crlf():
+    assert sab.clipboard_text([_row()]).endswith("\r\n")
+
+
+def test_copy_export_sends_text_to_clipboard(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    api._conn.execute(
+        "INSERT INTO transactions "
+        "(account_id, date, payee, category, notes, amount_cents, cleared, estimated, sort_key, created_at) "
+        "VALUES (1, '2024-01-02', 'Store', 'Food', '', -500, 0, 0, 1, '2024-01-01')"
+    )
+    api._conn.commit()
+    copied, logs = [], []
+    monkeypatch.setattr(sab.platform_win, "set_private_clipboard_text", copied.append)
+    monkeypatch.setattr(api, "_log", logs.append)
+
+    assert api.copy_export(1, "", "") == {"ok": True, "count": 1}
+    snapshot = api._export_csv_snapshot(1, "", "", "")
+    assert copied == [sab.clipboard_text(snapshot["rows"])]
+    assert logs == ["Copied 1 transactions to the clipboard"]
+
+
+def test_copy_export_last_month_range(tmp_path, monkeypatch):
+    _freeze_export_today(monkeypatch, "2026-01-10")
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    api._conn.executemany(
+        "INSERT INTO transactions "
+        "(account_id, date, payee, category, notes, amount_cents, cleared, estimated, sort_key, created_at) "
+        "VALUES (1, ?, ?, '', '', 100, 0, 0, ?, '2025-01-01')",
+        [(date, date, index) for index, date in enumerate(("2025-11-30", "2025-12-01", "2025-12-31", "2026-01-01"), 1)],
+    )
+    api._conn.commit()
+    copied = []
+    monkeypatch.setattr(sab.platform_win, "set_private_clipboard_text", copied.append)
+
+    assert api.copy_export(1, "", "", "LastMonth") == {"ok": True, "count": 2}
+    assert [line.split("\t")[0] for line in copied[0].split("\r\n")[1:-1]] == ["2025-12-01", "2025-12-31"]
+
+
+def test_copy_export_reports_failure(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    logs = []
+
+    def fail(_text):
+        raise OSError("boom")
+
+    monkeypatch.setattr(sab.platform_win, "set_private_clipboard_text", fail)
+    monkeypatch.setattr(api, "_log", logs.append)
+
+    assert api.copy_export(1, "", "") == {"ok": False, "error": "Couldn't copy to the clipboard."}
+    assert any(line.startswith("copy_export failed") for line in logs)
+
+
+def test_copy_export_no_account(tmp_path, monkeypatch):
+    api, _, _ = _make_api(tmp_path, monkeypatch)
+    copied = []
+    monkeypatch.setattr(sab.platform_win, "set_private_clipboard_text", copied.append)
+
+    assert api.copy_export(999, "", "") == {"ok": False, "error": "No account exists yet."}
+    assert copied == []
+
+
+def test_clipboard_payloads_include_text_and_privacy_markers():
+    payloads = platform_win._clipboard_payloads("hello")
+    assert payloads == [
+        (13, b"h\x00e\x00l\x00l\x00o\x00\x00\x00"),
+        ("ExcludeClipboardContentFromMonitorProcessing", b"\x00\x00\x00\x00"),
+        ("CanIncludeInClipboardHistory", b"\x00\x00\x00\x00"),
+        ("CanUploadToCloudClipboard", b"\x00\x00\x00\x00"),
+    ]
