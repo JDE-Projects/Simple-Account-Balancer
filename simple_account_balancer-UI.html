@@ -1517,8 +1517,8 @@ async function exitApplication(){
 
 const menuDefinitions = [
   {key:"file", label:"File", mnemonic:"F", build(){ return [
-    {id:"backup", label:"Backup", action:openBackupModal},
-    {id:"restore", label:"Restore", action:openRestoreModal},
+    {id:"backup", label:"Backup", action:openBackupModal, disabled:!STATE.account},
+    {id:"restore", label:"Restore", action:openRestoreModal, disabled:!STATE.account},
     {separator:true},
     {id:"exit", label:"Exit", hint:"Alt+F4", action:exitApplication},
   ]; }},

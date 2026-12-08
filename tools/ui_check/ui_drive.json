@@ -23,6 +23,11 @@
       "fixture": "tools/ui_check/fixture_restore.py",
       "timeout_s": 120
     },
+    "backup-restore": {
+      "script": "tools/ui_check/backup_restore.js",
+      "fixture": "tools/ui_check/fixture_backup_restore.py",
+      "timeout_s": 180
+    },
     "autopay": {
       "script": "tools/ui_check/autopay.js",
       "fixture": "tools/ui_check/fixture_autopay.py",

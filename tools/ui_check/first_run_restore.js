@@ -7,6 +7,12 @@ export default async function firstRunRestore(helpers) {
 
   await waitFor("typeof api === 'function' && api() && typeof api().get_config === 'function'", 10000);
   await waitFor("document.getElementById('firstrunWrap').style.display !== 'none'", 10000);
+  await click("#menu-file");
+  const setupFileMenuDisabled = await evaluate(
+    "JSON.stringify(Object.fromEntries(['backup', 'restore'].map(id => [id, document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
+  );
+  check("File disables Backup and Restore on the first-run setup screen", setupFileMenuDisabled === JSON.stringify({backup:true, restore:true}), setupFileMenuDisabled);
+  await evaluate("closeMenus(); true");
 
   const setup = await evaluate(`(() => {
     const bridge = window.pywebview.api;
@@ -114,6 +120,12 @@ export default async function firstRunRestore(helpers) {
   check("Restore creates both backup accounts", config.has_account === true &&
     config.accounts.map(account => account.name).sort().join("|") === ['Checking', '<b>Savings</b> & "Co"'].sort().join("|"),
     JSON.stringify(config.accounts));
+  await click("#menu-file");
+  const restoredFileMenuEnabled = await evaluate(
+    "JSON.stringify(Object.fromEntries(['backup', 'restore'].map(id => [id, !document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
+  );
+  check("File enables Backup and Restore after first-launch restore", restoredFileMenuEnabled === JSON.stringify({backup:true, restore:true}), restoredFileMenuEnabled);
+  await evaluate("closeMenus(); true");
   check("Restore brings back the backup category", categories.categories.some(category => category.name === "Restore Check"),
     JSON.stringify(categories.categories));
   const errorsClear = await evaluate(
