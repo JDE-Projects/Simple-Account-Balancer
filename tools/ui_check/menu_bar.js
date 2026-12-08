@@ -18,6 +18,14 @@ export default async function menuBar(helpers) {
     await press("Escape");
   }
 
+  await click("#menu-file");
+  const fileMenuItems = await evaluate("JSON.stringify(Array.from(document.querySelectorAll('#menu-dropdown-file > *')).map(item => item.classList.contains('dd-sep') ? 'separator' : item.dataset.menuItem))");
+  check("File menu orders Backup, Restore, a separator, and Exit", fileMenuItems === JSON.stringify(["backup","restore","separator","exit"]), fileMenuItems);
+  const fileMenuDisabled = await evaluate("JSON.stringify(Object.fromEntries(['backup', 'restore', 'exit'].map(id => [id, document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))");
+  check("File disables Backup and Restore but not Exit with no account",
+    fileMenuDisabled === JSON.stringify({backup:true, restore:true, exit:false}), fileMenuDisabled);
+  await press("Escape");
+
   // A mouse click opens the menu and leaves focus on its button; Down then
   // focuses the first item.
   await click("#menu-settings");

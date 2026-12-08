@@ -14,8 +14,8 @@ export default async function restore(helpers) {
 
   // a) the restore list shows the real backups only: the fixture's two plus
   // the backup the app itself takes at launch.
-  await click("#gearBtn");
-  await click("button[onclick='openRestoreList()']");
+  await click("#menu-file");
+  await click('[data-menu-item="restore"]');
   await waitFor("document.querySelectorAll('#restoreList .restore-row').length > 0", 10000);
   const listed = JSON.parse(await evaluate("JSON.stringify(RESTORE.backups.map(b => b.filename))"));
   const rows = await evaluate("document.querySelectorAll('#restoreList .restore-row').length");
@@ -54,7 +54,7 @@ export default async function restore(helpers) {
   await evaluate("loadRestoreList(); true");
   await waitFor(`document.querySelectorAll('#restoreList .restore-row').length === ${listed.length}`, 10000);
   await click("#restoreList .restore-row:last-child");
-  const previewShown = await waitFor("document.getElementById('amScreenRestoreConfirm').style.display === 'block'", 10000)
+  const previewShown = await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000)
     .then(() => true).catch(() => false);
   check("clicking a real backup opens its preview", previewShown);
   const pending = await evaluate("RESTORE.pendingFilename");
@@ -68,7 +68,7 @@ export default async function restore(helpers) {
   check("the preview carries the backup's fingerprint", /^[0-9a-f]{64}$/.test(fingerprint || ""), String(fingerprint));
   await screenshot("restore-preview");
   await click("button[onclick='cancelRestoreConfirm()']");
-  const backToList = await waitFor("document.getElementById('amScreenRestoreList').style.display === 'block'", 5000)
+  const backToList = await waitFor("document.getElementById('rsScreenList').style.display === 'block'", 5000)
     .then(() => true).catch(() => false);
   check("cancel returns to the list without restoring", backToList);
 

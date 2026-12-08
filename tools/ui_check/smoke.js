@@ -39,7 +39,7 @@ export default async function smoke(helpers) {
   check("menu bar sits at the header's right edge on the first-run screen", menuRightGap >= 0 && menuRightGap <= 40, `${menuRightGap}px from the right`);
   const menuItems = await evaluate("JSON.stringify(Object.fromEntries(['file','settings','help'].map(k => [k, Array.from(document.querySelectorAll('#menu-dropdown-' + k + ' .dd-item')).map(i => i.dataset.menuItem)])))");
   check("each menu holds its standard items",
-    menuItems === JSON.stringify({file:["exit"], settings:["theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
+    menuItems === JSON.stringify({file:["backup","restore","exit"], settings:["theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
     menuItems);
   await chooseMenuItem(click, waitFor, "help", "about");
   await waitFor("document.getElementById('aboutModalScrim').classList.contains('open')", 5000);
@@ -175,16 +175,23 @@ export default async function smoke(helpers) {
   await press("Escape");
   await waitFor("!document.getElementById('menu-dropdown-settings').classList.contains('open')", 5000);
 
-  // f) account settings offers Save backup. Not clicked: it opens the native
+  // f) File > Backup offers Save backup. Not clicked: it opens the native
   // save dialog, which the driver can't reach.
-  await click("#gearBtn");
-  await waitFor("document.getElementById('am-save-backup-btn').offsetParent !== null", 5000);
+  await click("#menu-file");
+  await click('[data-menu-item="backup"]');
+  await waitFor("document.getElementById('bk-save-btn').offsetParent !== null", 5000);
   const saveBackupReady = await evaluate(
-    "!document.getElementById('am-save-backup-btn').disabled && typeof api().save_backup_copy === 'function'"
+    "!document.getElementById('bk-save-btn').disabled && typeof api().save_backup_copy === 'function'"
   );
   check("Save backup button is shown, enabled, and wired to Python", saveBackupReady);
-  await evaluate("document.getElementById('am-save-backup-btn').scrollIntoView({block:'center'})");
-  await screenshot("account-settings-backups");
+  await screenshot("backup-window");
+  await evaluate("closeBackupModal()");
+
+  await click("#gearBtn");
+  const accountSettingsHasNoBackupOrRestore = await evaluate(
+    "!document.querySelector('#acctModalScrim [id^=\\\"bk-\\\"], #acctModalScrim [id^=\\\"restore\\\"]')"
+  );
+  check("Account Settings contains no Backup or Restore controls", accountSettingsHasNoBackupOrRestore);
   await evaluate("closeAccountModal()");
 
   // g) no error notice left on screen at the end.

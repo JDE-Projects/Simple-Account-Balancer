@@ -162,8 +162,8 @@ def describe_error(error) -> str:
 
 
 def _prune_failed_message(count: int) -> str:
-    """Short enough for the bottom bar; the folder itself is shown in
-    Account settings, and the debug log line carries it."""
+    """Short enough for the notice banner; the folder itself is shown in
+    the Backup window, and the debug log line carries it."""
     noun = "backup" if count == 1 else "backups"
     return f"Couldn't delete {count} old {noun}. The backup folder may be read-only."
 
