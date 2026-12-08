@@ -27,7 +27,7 @@ export default async function exportMinWindow(helpers) {
     await click('[data-menu-item="export"]');
     await waitFor(modalOpen("exportModalScrim"), 5000);
     await click("#exportRangeSlot .range-select");
-    for (let index = 0; index < 5; index++) await press("ArrowDown");
+    for (let index = 0; index < 9; index++) await press("ArrowDown");
     await press("Enter");
     await waitFor("document.querySelector('#exportRangeSlot .range-select').value === 'custom'", 5000);
   };

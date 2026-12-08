@@ -36,8 +36,9 @@ If you enjoyed this project and would like to buy me a coffee, check out my [Ko-
   balance. Found marks are session-only, and the discrepancy finder helps
   track down any unexplained difference.
 - Multiple accounts with a simple switcher.
-- CSV export for any date range. Each file is self-identifying: the first
-  row names the account, the range, and the export date.
+- CSV export for any date range, including This month, Last month, This year,
+  and Last year. Column names are on line 1, and the file name carries the
+  account, range, and export date.
 - Automatic rolling backups on launch and exit; backups live next to the
   app by default, or in any folder you choose.
 - Save a backup copy anywhere you pick, such as a USB drive, and restore it

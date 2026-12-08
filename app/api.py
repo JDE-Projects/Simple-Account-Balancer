@@ -231,6 +231,10 @@ class Api:
         return export.export_csv(self, account_id, from_date, to_date, range_label)
 
     @_database_call
+    def export_range_preview(self, account_id, from_date, to_date, range_label=""):
+        return export.export_range_preview(self, account_id, from_date, to_date, range_label)
+
+    @_database_call
     def _snapshot_for_backup_copy(self):
         return backup._snapshot_for_backup_copy(self)
 
