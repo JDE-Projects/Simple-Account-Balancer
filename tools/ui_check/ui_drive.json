@@ -98,6 +98,15 @@
       "fixture": "tools/ui_check/window_fit_offscreen_fixture.py",
       "timeout_s": 120
     },
+    "window-default": {
+      "script": "tools/ui_check/window_default.js",
+      "timeout_s": 120
+    },
+    "window-taskbar": {
+      "script": "tools/ui_check/window_taskbar.js",
+      "fixture": "tools/ui_check/fixture_window_taskbar.py",
+      "timeout_s": 120
+    },
     "menu-bar": {
       "script": "tools/ui_check/menu_bar.js",
       "timeout_s": 120
