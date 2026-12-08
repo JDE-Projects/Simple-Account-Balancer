@@ -60,6 +60,9 @@ body.light {
 *::-webkit-scrollbar-button { display:none; height:0; width:0; }
 *::-webkit-scrollbar-corner { background:transparent; }
 
+/* ---- keep the wheel inside each scroll area at its edges (some mice otherwise stop scrolling after a reverse until the mouse moves) ---- */
+* { overscroll-behavior:contain; }
+
 /* ---- standard header, with the balance retained as this app's center slot ---- */
 /* Equal 1fr side columns keep the balance block truly centered on the
    window, not on the leftover space between the brand and theme button. */
