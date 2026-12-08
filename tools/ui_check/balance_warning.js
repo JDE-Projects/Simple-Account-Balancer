@@ -13,12 +13,16 @@ export default async function balanceWarning(helpers) {
   await waitFor("document.getElementById('registerWrap').style.display !== 'none'", 10000);
 
   const storedCents = async () => (await evaluate("api().get_config()")).account.starting_balance_cents;
-  const shown = id => `document.getElementById('${id}').style.display !== 'none'`;
+  const modalOpen = id => `document.getElementById('${id}').classList.contains('open')`;
 
   async function openSettings() {
-    if (!(await evaluate("document.getElementById('acctModalScrim').classList.contains('open')"))) {
-      await click("#gearBtn");
-      await waitFor("document.getElementById('acctModalScrim').classList.contains('open')", 5000);
+    if (!(await evaluate("document.getElementById('am-name').value !== ''"))) {
+      if (!(await evaluate("document.getElementById('accountsModalScrim').classList.contains('open')"))) {
+        await click("#menu-settings");
+        await click('[data-menu-item="accounts"]');
+      }
+      await click(`#accountsList [data-id="${fixture.account_id}"]`);
+      await waitFor("document.getElementById('am-name').value !== ''", 5000);
     }
   }
 
@@ -28,15 +32,15 @@ export default async function balanceWarning(helpers) {
   async function trySave(entry, keepWarning = false) {
     await openSettings();
     await type("#am-balance", entry);
-    await click("#amScreenEdit .m-foot .btn.primary");
+    await click("#accountsSaveBtn");
     await waitFor(
-      `${shown("amScreenConfirm")} || document.getElementById('am-err').textContent.trim() !== '' ` +
-      "|| !document.getElementById('acctModalScrim').classList.contains('open')", 10000);
-    if (await evaluate(shown("amScreenConfirm"))) {
+      `${modalOpen("accountsConfirmPop")} || document.getElementById('am-err').textContent.trim() !== '' ` +
+      `|| document.getElementById('am-balance').value !== ${JSON.stringify(entry)}`, 10000);
+    if (await evaluate(modalOpen("accountsConfirmPop"))) {
       const text = await evaluate("document.getElementById('am-confirm-msg').textContent");
       if (!keepWarning) {
-        await click("#amScreenConfirm .m-foot .btn:not(.primary)");
-        await waitFor(shown("amScreenEdit"), 5000);
+        await click("#accountsConfirmPop .btn:not(.primary)");
+        await waitFor(`!${modalOpen("accountsConfirmPop")}`, 5000);
       }
       return { outcome: "warning", text };
     }
@@ -72,7 +76,6 @@ export default async function balanceWarning(helpers) {
     check(`"${entry}" shows the warning for ${money}`,
       r.outcome === "warning" && r.text.includes(`to ${money} will update`), JSON.stringify(r));
   }
-  await click("#amScreenEdit .m-foot .btn:not(.primary)");
   check("cancelled warnings left the balance unchanged", (await storedCents()) === fixture.starting_cents,
     String(await storedCents()));
 
@@ -80,8 +83,7 @@ export default async function balanceWarning(helpers) {
   const r = await trySave("-1,234.56", true);
   check("the warning shows again for -1,234.56", r.outcome === "warning", JSON.stringify(r));
   await screenshot("warning");
-  await click("#amScreenConfirm .m-foot .btn.primary");
-  await waitFor("!document.getElementById('acctModalScrim').classList.contains('open') " +
-    "|| document.getElementById('am-err').textContent.trim() !== ''", 10000);
+  await click("#accountsConfirmPop .btn.primary");
+  await waitFor(`!${modalOpen("accountsConfirmPop")} || document.getElementById('am-err').textContent.trim() !== ''`, 10000);
   check("Change it stored the warned amount", (await storedCents()) === -123456, String(await storedCents()));
 }

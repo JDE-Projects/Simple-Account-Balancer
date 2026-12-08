@@ -114,14 +114,6 @@ body.light {
 .acct-menu-item:hover { background:color-mix(in srgb, var(--accent) 12%, transparent); }
 .acct-menu-check { width:14px; flex:0 0 auto; color:var(--accent); font-size:12px; text-align:center; }
 .acct-menu-sep { height:1px; background:var(--border); margin:4px 3px; }
-.acct-menu-add { color:var(--accent); font-weight:600; }
-.gear-btn {
-  background:transparent; border:1px solid var(--border-2); border-radius:var(--radius-sm);
-  width:24px; height:24px; display:flex; align-items:center; justify-content:center;
-  cursor:pointer; color:var(--text-faint); transition:.15s; flex:0 0 auto; padding:0;
-}
-.gear-btn:hover { border-color:var(--accent); color:var(--accent); }
-.gear-btn svg { width:14px; height:14px; }
 .balance-caption {
   font-size:10px; font-weight:600; letter-spacing:.4px; text-transform:uppercase;
   color:var(--text-dim); margin-top:12px;
@@ -431,6 +423,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .modal { background:linear-gradient(180deg, var(--panel), var(--bg-2));
   border:1px solid var(--border); border-radius:var(--radius); padding:22px 24px;
   width:380px; max-width:90vw; box-shadow:0 14px 44px rgba(0,0,0,.4); }
+.modal.export-modal { width:max-content; max-width:90vw; }
 .modal h3 { margin:0 0 16px; font-size:15px; font-weight:700; }
 .modal .m-msg { font-size:13.5px; color:var(--text); margin-bottom:18px; line-height:1.55; }
 .modal .m-msg a { color:var(--accent); text-decoration:none; font-weight:500; }
@@ -439,19 +432,30 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .modal .m-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
 .modal .err { color:var(--red); font-size:12px; margin-top:-6px; margin-bottom:10px; min-height:1em; }
 .modal #bk-err { margin-top:8px; }
+.accounts-modal { width:640px; max-width:90vw; height:430px; max-height:calc(100vh - 24px); padding:0; display:flex; overflow:hidden; position:relative; }
+.accounts-side { width:220px; flex:0 0 auto; background:var(--panel-2); border-right:1px solid var(--border); padding:20px 14px; display:flex; flex-direction:column; min-height:0; }
+.accounts-side h3 { margin:0 6px 12px; }
+.accounts-list { flex:1; min-height:0; overflow-y:auto; padding:0; }
+.accounts-list .acct-menu-item { width:100%; border:0; border-left:3px solid transparent; border-radius:6px; background:transparent; font:inherit; font-size:13px; padding:8px 9px; text-align:left; }
+.accounts-list .acct-menu-item.sel { background:color-mix(in srgb, var(--accent) 16%, transparent); border-left-color:var(--accent); font-weight:600; }
+.accounts-list .acct-menu-item:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.accounts-add { width:100%; margin-top:10px; background:transparent; border-style:dashed; color:var(--text-dim); }
+.accounts-main { flex:1; min-width:0; min-height:0; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; }
+.accounts-main .accounts-heading { font-size:18px; font-weight:700; margin:0 0 2px; min-height:24px; }
+.accounts-tx-count { font-size:12px; color:var(--text-faint); margin:0 0 16px; min-height:18px; }
+.accounts-main .m-foot { margin-top:auto; }
+.accounts-actions { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.accounts-actions .btn.primary { margin-left:auto; }
+.accounts-pop { position:absolute; inset:0; z-index:1; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); }
+.accounts-pop.open { display:flex; }
+.accounts-pop .modal { width:380px; max-width:calc(100% - 28px); }
 .am-note { font-size:11.5px; color:var(--text-faint); line-height:1.5; margin:-4px 0 12px; }
 .export-note { font-size:12.5px; color:var(--green); margin:-4px 0 12px; }
 .ap-variable-row { display:flex; align-items:center; gap:8px; margin:-4px 0 4px; }
 .ap-variable-row input[type="checkbox"] { accent-color:var(--amber); cursor:pointer; width:15px; height:15px; flex:0 0 auto; }
 .ap-variable-row label { font-size:12.5px; color:var(--text); cursor:pointer; user-select:none; }
 
-/* ---- account settings delete-account section, and the Backup window's rows ---- */
-.am-section { margin-top:18px; padding-top:14px; border-top:1px solid var(--border); }
-.am-section-title {
-  font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;
-  color:var(--text-faint); margin-bottom:8px;
-}
-.am-section-title.danger { color:var(--red); }
+/* ---- Backup window's rows ---- */
 .am-hint { font-size:11.5px; color:var(--text-faint); line-height:1.5; margin-bottom:8px; }
 .bk-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 .bk-path-text {
@@ -635,12 +639,6 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
           <span class="acct-name" id="acctName">Checking</span>
           <svg class="acct-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <button class="gear-btn" id="gearBtn" onclick="openAccountModal()" title="Account settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
       </div>
       <div class="balance-caption">Available balance</div>
       <div class="balance-big" id="balanceBig">$0.00</div>
@@ -679,7 +677,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
   <div class="firstrun-wrap" id="firstrunWrap" style="display:none;">
     <div class="firstrun-card">
       <h2>Set up your account</h2>
-      <p class="sub">Enter your starting balance as of a given date. This replaces importing an old spreadsheet, and stays editable later in account settings.</p>
+      <p class="sub">Enter your starting balance as of a given date. This replaces importing an old spreadsheet, and stays editable later in Settings &gt; Accounts.</p>
       <div class="fld">
         <label>Account name</label>
         <input id="fr-name" value="Checking">
@@ -710,7 +708,6 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     </div>
     <div class="tab-actions" id="tabActions">
       <button type="button" class="btn" onclick="openAutopayModal()">Autopays</button>
-      <button type="button" class="btn" onclick="openExportModal()">Export CSV</button>
     </div>
   </div>
 
@@ -840,11 +837,17 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     </div>
   </div>
 
-  <!-- account settings modal -->
-  <div class="modal-scrim" id="acctModalScrim">
-    <div class="modal">
-      <h3>Account settings</h3>
-      <div id="amScreenEdit">
+  <!-- accounts modal -->
+  <div class="modal-scrim" id="accountsModalScrim">
+    <div class="modal accounts-modal">
+      <aside class="accounts-side">
+        <h3>Accounts</h3>
+        <div class="accounts-list" id="accountsList" onkeydown="onAccountsListKeydown(event)"></div>
+        <button class="btn accounts-add" id="accountsAddBtn" onclick="requestAccountsAdd()">+ Add account</button>
+      </aside>
+      <section class="accounts-main">
+        <h3 class="accounts-heading" id="accountsHeading"></h3>
+        <div class="accounts-tx-count" id="accountsTxCount">Pick an account on the left to edit it.</div>
         <div class="fld">
           <label>Account name</label>
           <input id="am-name">
@@ -861,35 +864,29 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
         </div>
         <div class="am-note" id="am-note" style="display:none;"></div>
         <div class="err" id="am-err"></div>
-        <div class="m-foot">
-          <button class="btn" onclick="closeAccountModal()">Cancel</button>
-          <button class="btn primary" onclick="saveAccount()">Save</button>
+        <div class="accounts-actions">
+          <button class="btn danger" id="accountsDeleteBtn" onclick="openDeleteAccountConfirm()">Delete&hellip;</button>
+          <button class="btn primary" id="accountsSaveBtn" onclick="saveAccount()">Save changes</button>
+          <button class="btn primary" id="accountsCreateBtn" style="display:none;" onclick="createAccountsModalAccount()">Create</button>
         </div>
-
-        <div class="am-section" id="am-danger-zone" style="display:none;">
-          <div class="am-section-title danger">Delete account</div>
-          <div class="am-hint">Permanently delete this account and all its transactions. This can't be undone.</div>
-          <button class="btn danger" onclick="openDeleteAccountConfirm()">Delete account&hellip;</button>
-        </div>
+        <div class="m-foot"><button class="btn" id="accountsCloseBtn" onclick="requestAccountsClose()">Close</button></div>
+      </section>
+      <div class="accounts-pop" id="accountsConfirmPop">
+        <div class="modal"><div class="m-msg" id="am-confirm-msg"></div><div class="m-foot">
+          <button class="btn" onclick="cancelAccountConfirm()">Cancel</button><button class="btn primary" onclick="confirmAccountSave()">Change it</button>
+        </div></div>
       </div>
-      <div id="amScreenConfirm" style="display:none;">
-        <div class="m-msg" id="am-confirm-msg"></div>
-        <div class="m-foot">
-          <button class="btn" onclick="cancelAccountConfirm()">Cancel</button>
-          <button class="btn primary" onclick="confirmAccountSave()">Change it</button>
-        </div>
+      <div class="accounts-pop" id="accountsDeletePop">
+        <div class="modal"><div class="m-msg" id="am-delete-msg"></div><div class="fld">
+          <label>Type the account name to confirm</label><input id="am-delete-input" autocomplete="off" oninput="onDeleteAccountInput()">
+        </div><div class="err" id="am-delete-err"></div><div class="m-foot">
+          <button class="btn" onclick="cancelDeleteAccountConfirm()">Cancel</button><button class="btn danger" id="am-delete-confirm-btn" disabled onclick="confirmDeleteAccount()">Delete</button>
+        </div></div>
       </div>
-      <div id="amScreenDeleteConfirm" style="display:none;">
-        <div class="m-msg" id="am-delete-msg"></div>
-        <div class="fld">
-          <label>Type the account name to confirm</label>
-          <input id="am-delete-input" autocomplete="off" oninput="onDeleteAccountInput()">
-        </div>
-        <div class="err" id="am-delete-err"></div>
-        <div class="m-foot">
-          <button class="btn" onclick="cancelDeleteAccountConfirm()">Cancel</button>
-          <button class="btn danger" id="am-delete-confirm-btn" disabled onclick="confirmDeleteAccount()">Delete</button>
-        </div>
+      <div class="accounts-pop" id="accountsDiscardPop">
+        <div class="modal"><div class="m-msg">Discard your changes?</div><div class="m-foot">
+          <button class="btn" id="accountsDiscardKeepBtn" onclick="cancelAccountsDiscard()">Keep editing</button><button class="btn danger" id="accountsDiscardBtn" onclick="confirmAccountsDiscard()">Discard</button>
+        </div></div>
       </div>
     </div>
   </div>
@@ -943,35 +940,9 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
     </div>
   </div>
 
-  <!-- add account modal -->
-  <div class="modal-scrim" id="addAcctModalScrim">
-    <div class="modal">
-      <h3>Add account</h3>
-      <div class="fld">
-        <label>Account name</label>
-        <input id="aa-name" value="Checking">
-      </div>
-      <div class="fld-row">
-        <div class="fld">
-          <label>Starting balance</label>
-          <input id="aa-balance" class="mono" placeholder="0.00">
-        </div>
-        <div class="fld">
-          <label>As of date</label>
-          <input id="aa-date" type="date">
-        </div>
-      </div>
-      <div class="err" id="aa-err"></div>
-      <div class="m-foot">
-        <button class="btn" onclick="closeAddAccountModal()">Cancel</button>
-        <button class="btn primary" onclick="createAccountFromModal()">Create</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- export CSV modal -->
+  <!-- export modal -->
   <div class="modal-scrim" id="exportModalScrim">
-    <div class="modal">
+    <div class="modal export-modal">
       <h3>Export CSV</h3>
       <div id="exportRangeSlot"></div>
       <div class="err" id="export-err"></div>
@@ -1229,6 +1200,10 @@ let finderOpen = false;
 let accountMenuOpen = false;
 let exportRange = { from:null, to:null, label:null };
 let pendingDeleteAccountName = null;
+let accountsEditingAccount = null;
+let accountsOriginalValues = null;
+let accountsNewAccount = false;
+let pendingAccountsAction = null;
 let RESTORE = { backups: [], preview: null, pendingFilename: null, source: "list", token: null };
 
 /* ---------- autopays ---------- */
@@ -1520,11 +1495,16 @@ const menuDefinitions = [
     {id:"backup", label:"Backup", action:openBackupModal, disabled:!STATE.account},
     {id:"restore", label:"Restore", action:openRestoreModal, disabled:!STATE.account},
     {separator:true},
+    {id:"export", label:"Export…", action:openExportModal, disabled:!STATE.account},
+    {separator:true},
     {id:"exit", label:"Exit", hint:"Alt+F4", action:exitApplication},
   ]; }},
   {key:"settings", label:"Settings", mnemonic:"S", build(){
     const themes = themeDefinitions.filter(theme => STATE.allowedThemes.includes(theme.key));
     return [
+      {id:"accounts", label:"Accounts", action:openAccountsModal, disabled:!STATE.account},
+      {id:"autopays", label:"Autopays", action:openAutopayModal, disabled:!STATE.account},
+      {separator:true},
       {heading:"Theme"},
       ...themes.map(theme => ({id:"theme-" + theme.key, label:theme.label, checked:theme.key === currentTheme, radio:true, action:() => selectTheme(theme.key)})),
       {separator:true},
@@ -2337,36 +2317,152 @@ function focusCompareRow(id){
   setTimeout(() => tr.classList.remove("compare-flash"), 1200);
 }
 
-/* ---------- account settings modal ---------- */
-function openAccountModal(){
+/* ---------- accounts modal ---------- */
+function accountsValues(){
+  return { name:$("am-name").value, balance:$("am-balance").value, date:$("am-date").value };
+}
+function accountsHasChanges(){
+  const values = accountsValues();
+  return !!accountsOriginalValues && Object.keys(values).some(key => values[key] !== accountsOriginalValues[key]);
+}
+function renderAccountsList(){
+  const rows = (STATE.accounts || []).map(account => {
+    const selected = accountsEditingAccount && account.id === accountsEditingAccount.id && !accountsNewAccount;
+    return `<button type="button" class="acct-menu-item${selected ? " sel" : ""}" data-id="${account.id}" onclick="requestAccountsEdit(${account.id})">
+      <span class="acct-row-name">${esc(account.name)}</span>
+    </button>`;
+  });
+  if (accountsNewAccount) rows.unshift(`<button type="button" class="acct-menu-item sel" data-id="new">
+    <span class="acct-row-name">New account</span>
+  </button>`);
+  // Redrawing replaces the row buttons, so put keyboard focus back on the
+  // same row; otherwise the arrow keys stop working after a pick.
+  const focused = document.activeElement && document.activeElement.closest
+    ? document.activeElement.closest("#accountsList .acct-menu-item") : null;
+  const focusedId = focused ? focused.dataset.id : null;
+  $("accountsList").innerHTML = rows.join("");
+  if (focusedId){
+    const again = $("accountsList").querySelector(`[data-id="${focusedId}"]`);
+    if (again) again.focus();
+  }
+}
+function onAccountsListKeydown(event){
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  const rows = [...$("accountsList").querySelectorAll(".acct-menu-item")];
+  const index = rows.indexOf(document.activeElement);
+  if (index < 0) return;
+  event.preventDefault();
+  rows[Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)))].focus();
+}
+function setAccountsEmpty(){
+  accountsEditingAccount = null;
+  accountsOriginalValues = null;
+  accountsNewAccount = false;
+  $("accountsHeading").textContent = "";
+  $("accountsTxCount").textContent = "Pick an account on the left to edit it.";
+  $("accountsTxCount").style.display = "block";
+  ["am-name", "am-balance", "am-date", "accountsSaveBtn", "accountsDeleteBtn"].forEach(id => $(id).disabled = true);
+  $("am-name").value = ""; $("am-balance").value = ""; $("am-date").value = "";
+  $("am-note").style.display = "none"; $("am-err").textContent = "";
+  $("accountsDeleteBtn").style.display = "block";
+  $("accountsSaveBtn").style.display = "block"; $("accountsCreateBtn").style.display = "none";
+  renderAccountsList();
+}
+function openAccountsModal(){
   if (!STATE.account) return;
-  $("am-name").value = STATE.account.name;
-  $("am-balance").value = (STATE.account.starting_balance_cents / 100).toFixed(2);
-  $("am-date").value = STATE.account.starting_date;
+  pendingDeleteAccountName = null;
+  $("accountsModalScrim").classList.add("open");
+  setAccountsEmpty();
+}
+function closeAccountsModal(){
+  $("accountsModalScrim").classList.remove("open");
+  ["accountsConfirmPop", "accountsDeletePop", "accountsDiscardPop"].forEach(id => $(id).classList.remove("open"));
+  pendingAccountsAction = null;
+}
+function requestAccountsClose(){
+  requestAccountsAction(closeAccountsModal);
+}
+function requestAccountsEdit(id){
+  // Picking the row already being edited keeps the edits as they are.
+  if (accountsEditingAccount && !accountsNewAccount && accountsEditingAccount.id === id) return;
+  requestAccountsAction(() => openAccountsEdit(id));
+}
+function requestAccountsAdd(){
+  requestAccountsAction(showAccountsAddForm);
+}
+function requestAccountsAction(action){
+  if (accountsHasChanges()){
+    pendingAccountsAction = action;
+    $("accountsDiscardPop").classList.add("open");
+    return;
+  }
+  action();
+}
+function cancelAccountsDiscard(){
+  $("accountsDiscardPop").classList.remove("open");
+  pendingAccountsAction = null;
+}
+function confirmAccountsDiscard(){
+  const action = pendingAccountsAction;
+  cancelAccountsDiscard();
+  if (action) action();
+}
+async function openAccountsEdit(id){
+  if (!api()) return;
+  $("am-err").textContent = "";
+  const r = await api().get_account(id);
+  if (!r || !r.ok){
+    $("am-err").textContent = (r && r.error) || "Couldn't load the account.";
+    return;
+  }
+  accountsEditingAccount = r.account;
+  accountsNewAccount = false;
+  $("am-name").value = accountsEditingAccount.name;
+  $("am-balance").value = (accountsEditingAccount.starting_balance_cents / 100).toFixed(2);
+  $("am-balance").placeholder = "";
+  $("am-date").value = accountsEditingAccount.starting_date;
+  accountsOriginalValues = accountsValues();
+  $("accountsHeading").textContent = accountsEditingAccount.name;
+  const count = accountsEditingAccount.transaction_count || 0;
+  $("accountsTxCount").textContent = count ? `${count} ${count === 1 ? "transaction" : "transactions"}` : "No transactions yet";
+  $("accountsTxCount").style.display = "block";
+  ["am-name", "am-balance", "am-date", "accountsSaveBtn"].forEach(id => $(id).disabled = false);
+  $("accountsSaveBtn").style.display = "block"; $("accountsCreateBtn").style.display = "none";
+  const canDelete = (STATE.accounts || []).length > 1;
+  $("accountsDeleteBtn").disabled = !canDelete;
+  $("accountsDeleteBtn").style.display = canDelete ? "block" : "none";
   $("am-err").textContent = "";
   const note = $("am-note");
-  if (STATE.account.starting_balance_changed_at != null && STATE.account.starting_balance_prev_cents != null){
+  if (accountsEditingAccount.starting_balance_changed_at != null && accountsEditingAccount.starting_balance_prev_cents != null){
     // Stored as this machine's local wall time; parsing it as local means the
     // zone abbreviation is the correct one for that date (DST handled).
-    const d = new Date(STATE.account.starting_balance_changed_at);
+    const d = new Date(accountsEditingAccount.starting_balance_changed_at);
     const when = isNaN(d.getTime())
-      ? String(STATE.account.starting_balance_changed_at).replace("T", " ").slice(0, 16)
+      ? String(accountsEditingAccount.starting_balance_changed_at).replace("T", " ").slice(0, 16)
       : d.toLocaleString([], { year:"numeric", month:"numeric", day:"numeric",
                                hour:"numeric", minute:"2-digit", timeZoneName:"short" });
     note.textContent = "Starting balance last changed " + when + " from " +
-      fmtMoney(STATE.account.starting_balance_prev_cents) + " to " +
-      fmtMoney(STATE.account.starting_balance_cents) + ".";
+      fmtMoney(accountsEditingAccount.starting_balance_prev_cents) + " to " +
+      fmtMoney(accountsEditingAccount.starting_balance_cents) + ".";
     note.style.display = "block";
   } else {
     note.style.display = "none";
   }
-  $("am-danger-zone").style.display = (STATE.accounts && STATE.accounts.length > 1) ? "block" : "none";
-  cancelAccountConfirm();
-  cancelDeleteAccountConfirm();
-  $("acctModalScrim").classList.add("open");
+  renderAccountsList();
 }
-function closeAccountModal(){
-  $("acctModalScrim").classList.remove("open");
+function showAccountsAddForm(){
+  accountsEditingAccount = null;
+  accountsNewAccount = true;
+  $("am-name").value = "Checking"; $("am-balance").value = ""; $("am-date").value = todayIso();
+  accountsOriginalValues = accountsValues();
+  $("accountsHeading").textContent = "New account";
+  $("accountsTxCount").style.display = "none";
+  ["am-name", "am-balance", "am-date"].forEach(id => $(id).disabled = false);
+  $("am-balance").placeholder = "0.00";
+  $("am-note").style.display = "none"; $("am-err").textContent = "";
+  $("accountsDeleteBtn").style.display = "none";
+  $("accountsSaveBtn").style.display = "none"; $("accountsCreateBtn").style.display = "block";
+  renderAccountsList();
 }
 /* Reads a starting balance the way Python's parse_amount_to_cents does
    (allow_negative and allow_zero): an optional sign, an optional $, digits
@@ -2399,24 +2495,23 @@ async function saveAccount(){
   // balance on every row, so confirm first when transactions already exist.
   // Name and as-of date changes never shift a balance and save silently.
   const newCents = parseCentsForCompare(balance);
-  const count = STATE.account.transaction_count || 0;
-  if (newCents !== null && newCents !== STATE.account.starting_balance_cents && count > 0){
+  if (!accountsEditingAccount) return;
+  const count = accountsEditingAccount.transaction_count || 0;
+  if (newCents !== null && newCents !== accountsEditingAccount.starting_balance_cents && count > 0){
     const txWord = count === 1 ? "transaction" : "transactions";
     $("am-confirm-msg").innerHTML =
       `You currently have ${count} ${txWord} logged. Changing the starting balance from ` +
-      `<strong>${esc(fmtMoney(STATE.account.starting_balance_cents))}</strong> to ` +
+      `<strong>${esc(fmtMoney(accountsEditingAccount.starting_balance_cents))}</strong> to ` +
       `<strong>${esc(fmtMoney(newCents))}</strong> will update the balance shown in the ` +
       `header and the rolling balance shown on every transaction row.` +
       `<span class="m-detail">Are you sure you want to change the starting balance?</span>`;
-    $("amScreenEdit").style.display = "none";
-    $("amScreenConfirm").style.display = "block";
+    $("accountsConfirmPop").classList.add("open");
     return;
   }
   await doAccountSave();
 }
 function cancelAccountConfirm(){
-  $("amScreenConfirm").style.display = "none";
-  $("amScreenEdit").style.display = "block";
+  $("accountsConfirmPop").classList.remove("open");
 }
 async function confirmAccountSave(){
   cancelAccountConfirm();
@@ -2427,15 +2522,15 @@ async function doAccountSave(){
   const name = $("am-name").value.trim();
   const balance = $("am-balance").value.trim();
   const date = $("am-date").value;
-  const r = await api().update_account(STATE.account.id, name, balance, date);
+  if (!accountsEditingAccount || !api()) return;
+  const r = await api().update_account(accountsEditingAccount.id, name, balance, date);
   if (!r || !r.ok){
     errEl.textContent = (r && r.error) || "Something went wrong.";
     return;
   }
   applyConfig(r);
-  closeAccountModal();
-  renderHeader();
-  await loadRegister();
+  await refreshForActiveAccount();
+  await openAccountsEdit(accountsEditingAccount.id);
 }
 
 /* ---------- account switcher ---------- */
@@ -2455,7 +2550,7 @@ function openAccountMenu(){
   }).join("");
   menu.innerHTML = items +
     `<div class="acct-menu-sep"></div>
-     <div class="acct-menu-item acct-menu-add" onclick="openAddAccountModal()">+ Add account</div>`;
+     <div class="acct-menu-item" onclick="closeAccountMenu(); openAccountsModal()">Manage accounts</div>`;
   const trigger = $("acctTrigger");
   const r = trigger.getBoundingClientRect();
   menu.style.left = r.left + "px";
@@ -2512,24 +2607,12 @@ async function pickAccount(id){
   await refreshPayees();
 }
 
-/* ---------- add account modal ---------- */
-function openAddAccountModal(){
-  closeAccountMenu();
-  $("aa-name").value = "Checking";
-  $("aa-balance").value = "";
-  $("aa-date").value = todayIso();
-  $("aa-err").textContent = "";
-  $("addAcctModalScrim").classList.add("open");
-}
-function closeAddAccountModal(){
-  $("addAcctModalScrim").classList.remove("open");
-}
-async function createAccountFromModal(){
-  const errEl = $("aa-err");
+async function createAccountsModalAccount(){
+  const errEl = $("am-err");
   errEl.textContent = "";
-  const name = $("aa-name").value.trim();
-  const balance = $("aa-balance").value.trim();
-  const date = $("aa-date").value;
+  const name = $("am-name").value.trim();
+  const balance = $("am-balance").value.trim();
+  const date = $("am-date").value;
   if (!date){ errEl.textContent = "Date is required."; return; }
   if (!api()) return;
   const r = await api().create_account(name, balance, date);
@@ -2538,8 +2621,8 @@ async function createAccountFromModal(){
     return;
   }
   applyConfig(r);
-  closeAddAccountModal();
   await refreshForActiveAccount();
+  await openAccountsEdit(STATE.account.id);
 }
 
 /* ---------- backup modal ---------- */
@@ -2803,25 +2886,23 @@ async function confirmRestore(){
   if (r.warning) showBackupNotice(r.warning);
 }
 
-/* ---------- account settings modal, delete account ---------- */
+/* ---------- accounts modal, delete account ---------- */
 function openDeleteAccountConfirm(){
-  if (!STATE.account) return;
-  pendingDeleteAccountName = STATE.account.name;
-  const count = STATE.account.transaction_count || 0;
+  if (!accountsEditingAccount) return;
+  pendingDeleteAccountName = accountsEditingAccount.name;
+  const count = accountsEditingAccount.transaction_count || 0;
   const txWord = count === 1 ? "transaction" : "transactions";
   $("am-delete-msg").innerHTML =
-    `Delete <strong>${esc(STATE.account.name)}</strong> and its ${count} ${txWord}? This can't be undone.` +
+    `Delete <strong>${esc(accountsEditingAccount.name)}</strong> and its ${count} ${txWord}? This can't be undone.` +
     `<span class="m-detail">Type the account name below to confirm.</span>`;
   $("am-delete-input").value = "";
   $("am-delete-err").textContent = "";
   $("am-delete-confirm-btn").disabled = true;
-  $("amScreenEdit").style.display = "none";
-  $("amScreenDeleteConfirm").style.display = "block";
+  $("accountsDeletePop").classList.add("open");
   $("am-delete-input").focus();
 }
 function cancelDeleteAccountConfirm(){
-  $("amScreenDeleteConfirm").style.display = "none";
-  $("amScreenEdit").style.display = "block";
+  $("accountsDeletePop").classList.remove("open");
   pendingDeleteAccountName = null;
 }
 function onDeleteAccountInput(){
@@ -2829,20 +2910,21 @@ function onDeleteAccountInput(){
   $("am-delete-confirm-btn").disabled = typed !== pendingDeleteAccountName;
 }
 async function confirmDeleteAccount(){
-  if (!STATE.account || !api()) return;
+  if (!accountsEditingAccount || !api()) return;
   const typed = $("am-delete-input").value;
   if (typed !== pendingDeleteAccountName) return;
-  const r = await api().delete_account(STATE.account.id);
+  const r = await api().delete_account(accountsEditingAccount.id);
   if (!r || !r.ok){
     $("am-delete-err").textContent = (r && r.error) || "Couldn't delete the account.";
     return;
   }
   applyConfig(r);
-  closeAccountModal();
   await refreshForActiveAccount();
+  cancelDeleteAccountConfirm();
+  setAccountsEmpty();
 }
 
-/* ---------- export CSV modal ---------- */
+/* ---------- export modal ---------- */
 function openExportModal(){
   $("export-err").textContent = "";
   const note = $("export-note");
