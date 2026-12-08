@@ -123,7 +123,7 @@ pipeline from this repo. You can also check the file against the published
    you match them. Marks are temporary and never change the register. If the
    unexplained difference is nonzero, the finder uses it automatically unless
    you enter a different amount.
-6. Export any date range to CSV from the Export CSV button in the register view.
+6. Export any date range to CSV from File > Export….
 
 ### Backups and restore
 - The app backs up every account automatically when it opens and closes,

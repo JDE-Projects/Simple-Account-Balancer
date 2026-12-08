@@ -92,6 +92,18 @@ def get_config(api):
         return {"ok": False, "error": "Couldn't load the app's configuration."}
 
 
+def get_account(api, account_id):
+    """Return the requested account without changing the active account."""
+    try:
+        account = api._get_account(account_id)
+        if account is None:
+            return {"ok": False, "error": "That account no longer exists."}
+        return {"ok": True, "account": api._account_payload(account)}
+    except Exception as e:
+        api._log(f"get_account failed: {utils.describe_error(e)}")
+        return {"ok": False, "error": "Couldn't load the account."}
+
+
 def create_account(api, name, starting_balance, starting_date):
     """Create an account. Used both for first-run setup and for 'Add
         account' once other accounts already exist. The new account becomes

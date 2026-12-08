@@ -109,6 +109,7 @@ def test_typed_values_never_reach_log_on_failure(tmp_path):
         (api.add_transaction, (1, "2024-01-01", f"{MARKER} payee", f"{MARKER} category", f"{MARKER} notes", "1.00", "withdraw"), "add_transaction failed"),
         (api.update_transaction, (1, "2024-01-01", f"{MARKER} payee", f"{MARKER} category", f"{MARKER} notes", "1.00", "withdraw"), "update_transaction failed"),
         (api.create_account, (f"{MARKER} account", "1.00", "2024-01-01"), "create_account failed"),
+        (api.get_account, (1,), "get_account failed"),
         (api.update_account, (1, f"{MARKER} account", "1.00", "2024-01-01"), "update_account failed"),
         (api.add_category, (f"{MARKER} category",), "add_category failed"),
         (api.rename_category, (1, f"{MARKER} category",), "rename_category failed"),

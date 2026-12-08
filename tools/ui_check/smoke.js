@@ -39,7 +39,7 @@ export default async function smoke(helpers) {
   check("menu bar sits at the header's right edge on the first-run screen", menuRightGap >= 0 && menuRightGap <= 40, `${menuRightGap}px from the right`);
   const menuItems = await evaluate("JSON.stringify(Object.fromEntries(['file','settings','help'].map(k => [k, Array.from(document.querySelectorAll('#menu-dropdown-' + k + ' .dd-item')).map(i => i.dataset.menuItem)])))");
   check("each menu holds its standard items",
-    menuItems === JSON.stringify({file:["backup","restore","exit"], settings:["theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
+    menuItems === JSON.stringify({file:["backup","restore","export","exit"], settings:["accounts","autopays","theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
     menuItems);
   await chooseMenuItem(click, waitFor, "help", "about");
   await waitFor("document.getElementById('aboutModalScrim').classList.contains('open')", 5000);
@@ -187,12 +187,13 @@ export default async function smoke(helpers) {
   await screenshot("backup-window");
   await evaluate("closeBackupModal()");
 
-  await click("#gearBtn");
-  const accountSettingsHasNoBackupOrRestore = await evaluate(
-    "!document.querySelector('#acctModalScrim [id^=\\\"bk-\\\"], #acctModalScrim [id^=\\\"restore\\\"]')"
+  await click("#menu-settings");
+  await click('[data-menu-item="accounts"]');
+  const accountsHasNoBackupOrRestore = await evaluate(
+    "!document.querySelector('#accountsModalScrim [id^=\\\"bk-\\\"], #accountsModalScrim [id^=\\\"restore\\\"]')"
   );
-  check("Account Settings contains no Backup or Restore controls", accountSettingsHasNoBackupOrRestore);
-  await evaluate("closeAccountModal()");
+  check("Accounts contains no Backup or Restore controls", accountsHasNoBackupOrRestore);
+  await evaluate("closeAccountsModal()");
 
   // g) no error notice left on screen at the end.
   const errorNoticeHidden = await evaluate("document.getElementById('errorNotice').style.display === 'none'");

@@ -124,6 +124,10 @@ class Api:
         return accounts.get_config(self)
 
     @_database_call
+    def get_account(self, account_id):
+        return accounts.get_account(self, account_id)
+
+    @_database_call
     def create_account(self, name, starting_balance, starting_date):
         return accounts.create_account(self, name, starting_balance, starting_date)
 

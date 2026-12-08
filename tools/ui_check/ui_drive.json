@@ -78,6 +78,16 @@
       "fixture": "tools/ui_check/fixture_balance_warning.py",
       "timeout_s": 180
     },
+    "accounts": {
+      "script": "tools/ui_check/accounts.js",
+      "fixture": "tools/ui_check/fixture_accounts.py",
+      "timeout_s": 240
+    },
+    "export-min-window": {
+      "script": "tools/ui_check/export_min_window.js",
+      "fixture": "tools/ui_check/fixture_export_min_window.py",
+      "timeout_s": 120
+    },
     "window-fit-oversized": {
       "script": "tools/ui_check/window_fit.js",
       "fixture": "tools/ui_check/window_fit_oversized_fixture.py",
