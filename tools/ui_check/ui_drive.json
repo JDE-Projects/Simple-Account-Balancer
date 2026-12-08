@@ -125,6 +125,11 @@
       "script": "tools/ui_check/theme_restore.js",
       "fixture": "tools/ui_check/fixture_theme_restore.py",
       "timeout_s": 120
+    },
+    "scroll-contain": {
+      "script": "tools/ui_check/scroll_contain.js",
+      "fixture": "tools/ui_check/fixture_scroll_contain.py",
+      "timeout_s": 120
     }
   }
 }
