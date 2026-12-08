@@ -9,6 +9,80 @@ import time
 from app import config, prefs, utils
 
 
+_CF_UNICODETEXT = 13
+_GMEM_MOVEABLE = 0x0002
+_PRIVATE_CLIPBOARD_FORMATS = (
+    "ExcludeClipboardContentFromMonitorProcessing",
+    "CanIncludeInClipboardHistory",
+    "CanUploadToCloudClipboard",
+)
+
+
+def _clipboard_payloads(text: str) -> list[tuple[int | str, bytes]]:
+    """Build the text and privacy-marker payloads for a clipboard write."""
+    return [
+        (_CF_UNICODETEXT, text.encode("utf-16-le") + b"\x00\x00"),
+        *((name, b"\x00\x00\x00\x00") for name in _PRIVATE_CLIPBOARD_FORMATS),
+    ]
+
+
+def set_private_clipboard_text(text: str) -> None:
+    """Put text on the clipboard while opting out of Windows clipboard sharing."""
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.CloseClipboard.argtypes = []
+    user32.CloseClipboard.restype = wintypes.BOOL
+    user32.EmptyClipboard.argtypes = []
+    user32.EmptyClipboard.restype = wintypes.BOOL
+    user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    user32.SetClipboardData.restype = wintypes.HANDLE
+    user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
+    user32.RegisterClipboardFormatW.restype = wintypes.UINT
+    kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+    kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalLock.restype = wintypes.LPVOID
+    kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalUnlock.restype = wintypes.BOOL
+    kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalFree.restype = wintypes.HGLOBAL
+
+    if not user32.OpenClipboard(None):
+        for _ in range(10):
+            time.sleep(0.05)
+            if user32.OpenClipboard(None):
+                break
+        else:
+            raise OSError("OpenClipboard failed")
+
+    try:
+        if not user32.EmptyClipboard():
+            raise OSError("EmptyClipboard failed")
+        for format_or_name, payload in _clipboard_payloads(text):
+            if isinstance(format_or_name, str):
+                clipboard_format = user32.RegisterClipboardFormatW(format_or_name)
+                if not clipboard_format:
+                    raise OSError("RegisterClipboardFormatW failed")
+            else:
+                clipboard_format = format_or_name
+            memory = kernel32.GlobalAlloc(_GMEM_MOVEABLE, len(payload))
+            if not memory:
+                raise OSError("GlobalAlloc failed")
+            locked = kernel32.GlobalLock(memory)
+            if not locked:
+                kernel32.GlobalFree(memory)
+                raise OSError("GlobalLock failed")
+            ctypes.memmove(locked, payload, len(payload))
+            kernel32.GlobalUnlock(memory)
+            if not user32.SetClipboardData(clipboard_format, memory):
+                kernel32.GlobalFree(memory)
+                raise OSError("SetClipboardData failed")
+    finally:
+        user32.CloseClipboard()
+
+
 # Save and restore the ABSOLUTE window frame rectangle via Win32, found by the
 # window title but filtered to a window owned by this process (see
 # `_own_window_handle` below). GetWindowRect (save) and SetWindowPos (restore)

@@ -230,6 +230,9 @@ class Api:
     def export_csv(self, account_id, from_date, to_date, range_label=""):
         return export.export_csv(self, account_id, from_date, to_date, range_label)
 
+    def copy_export(self, account_id, from_date, to_date, range_label=""):
+        return export.copy_export(self, account_id, from_date, to_date, range_label)
+
     @_database_call
     def export_range_preview(self, account_id, from_date, to_date, range_label=""):
         return export.export_range_preview(self, account_id, from_date, to_date, range_label)

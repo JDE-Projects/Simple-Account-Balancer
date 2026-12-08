@@ -963,6 +963,7 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
       <div class="export-note" id="export-note" style="display:none;"></div>
       <div class="m-foot">
         <button class="btn" onclick="closeExportModal()">Cancel</button>
+        <button class="btn" id="export-copy-btn" onclick="runCopyExport()">Copy to clipboard</button>
         <button class="btn primary" id="export-btn" onclick="runExport()">Export</button>
       </div>
     </div>
@@ -3005,6 +3006,23 @@ async function runExport(){
   }
   const note = $("export-note");
   note.textContent = `Exported ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
+  note.style.display = "block";
+  setTimeout(closeExportModal, 1200);
+}
+async function runCopyExport(){
+  const errEl = $("export-err");
+  errEl.textContent = "";
+  if (!api() || !STATE.account) return;
+  const btn = $("export-copy-btn");
+  btn.disabled = true;
+  const r = await api().copy_export(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
+  btn.disabled = false;
+  if (!r || !r.ok){
+    errEl.textContent = (r && r.error) || "Something went wrong.";
+    return;
+  }
+  const note = $("export-note");
+  note.textContent = `Copied ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
   note.style.display = "block";
   setTimeout(closeExportModal, 1200);
 }

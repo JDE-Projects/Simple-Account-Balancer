@@ -5,7 +5,7 @@ import os
 
 import webview
 
-from app import paths, utils
+from app import paths, platform_win, utils
 
 # Excel and other spreadsheets treat a cell starting with one of these as a
 # formula (tab and carriage return can hide one).
@@ -89,6 +89,15 @@ def csv_export_rows(rows) -> list:
         ])
     return out
 
+
+def clipboard_text(rows) -> str:
+    """Build tab-delimited, formula-safe text for pasting an export."""
+    def flatten(cell):
+        return str(cell).replace("\r\n", " ").replace("\r", " ").replace("\n", " ").replace("\t", " ")
+
+    return "\r\n".join("\t".join(flatten(cell) for cell in row) for row in csv_export_rows(rows)) + "\r\n"
+
+
 def _export_csv_snapshot(api, account_id, from_date, to_date, range_label):
     account = api._get_account(account_id)
     if account is None:
@@ -171,6 +180,21 @@ def export_csv(api, account_id, from_date, to_date, range_label=""):
     except Exception as e:
         api._log(f"export_csv failed: {utils.describe_error(e)}")
         return {"ok": False, "error": "Couldn't export the CSV file."}
+
+
+def copy_export(api, account_id, from_date, to_date, range_label=""):
+    """Copy the selected register export to the Windows clipboard."""
+    try:
+        snapshot = api._export_csv_snapshot(account_id, from_date, to_date, range_label)
+        if not snapshot["ok"]:
+            return snapshot
+        rows = snapshot["rows"]
+        platform_win.set_private_clipboard_text(clipboard_text(rows))
+        api._log(f"Copied {len(rows)} transactions to the clipboard")
+        return {"ok": True, "count": len(rows)}
+    except Exception as e:
+        api._log(f"copy_export failed: {utils.describe_error(e)}")
+        return {"ok": False, "error": "Couldn't copy to the clipboard."}
 
 
 def export_range_preview(api, account_id, from_date, to_date, range_label=""):

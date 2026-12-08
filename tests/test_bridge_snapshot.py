@@ -19,6 +19,7 @@ PUBLIC_API_SIGNATURES = [
     ("close_app", "(self)"),
     ("close_conn", "(self)"),
     ("confirm_estimated_amount", "(self, transaction_id, amount)"),
+    ("copy_export", "(self, account_id, from_date, to_date, range_label='')"),
     ("create_account", "(self, name, starting_balance, starting_date)"),
     ("delete_account", "(self, account_id)"),
     ("delete_autopay", "(self, autopay_id)"),

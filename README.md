@@ -38,7 +38,8 @@ If you enjoyed this project and would like to buy me a coffee, check out my [Ko-
 - Multiple accounts with a simple switcher.
 - CSV export for any date range, including This month, Last month, This year,
   and Last year. Column names are on line 1, and the file name carries the
-  account, range, and export date.
+  account, range, and export date. **Copy to clipboard** in the same window
+  copies those rows instead, ready to paste into Google Sheets or Excel.
 - Automatic rolling backups on launch and exit; backups live next to the
   app by default, or in any folder you choose.
 - Save a backup copy anywhere you pick, such as a USB drive, and restore it
@@ -124,7 +125,8 @@ pipeline from this repo. You can also check the file against the published
    you match them. Marks are temporary and never change the register. If the
    unexplained difference is nonzero, the finder uses it automatically unless
    you enter a different amount.
-6. Export any date range to CSV from File > Export….
+6. Export any date range to CSV from File > Export…, or use Copy to clipboard
+   there and paste the rows straight into a spreadsheet.
 
 ### Backups and restore
 - The app backs up every account automatically when it opens and closes,
@@ -155,6 +157,12 @@ pipeline from this repo. You can also check the file against the published
 ## Security and privacy
 - Everything stays in the SQLite file next to the exe.
 - No accounts, cloud, telemetry, or bank connections, ever.
+- **Copy to clipboard** in the Export window puts your transactions on the
+  Windows clipboard, where they stay until something else is copied over
+  them. The app asks Windows to keep that copy out of clipboard history
+  (Windows + V) and out of clipboard sync to your other devices. Any program
+  running on your computer can still read the clipboard while the rows are
+  on it, so copy something else when you are done if that matters to you.
 - Optional debug log, off by default. When on, it writes
   `Debug_Log_MMDDYYYY_HHMMSS.txt` next to the app. Each file stops at 5 MiB
   and logging carries on in a new one. The app keeps the current file plus
