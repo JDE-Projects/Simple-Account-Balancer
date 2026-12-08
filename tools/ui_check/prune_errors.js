@@ -24,13 +24,13 @@ export default async function pruneErrors(helpers) {
   await waitFor("document.getElementById('backupNotice').style.display === 'none'", 5000);
 
   // b) restore the planted pre-restore backup; its safety-copy prune fails.
-  await click("#gearBtn");
-  await click("button[onclick='openRestoreList()']");
+  await click("#menu-file");
+  await click('[data-menu-item="restore"]');
   await waitFor("RESTORE.backups.length > 0", 10000);
   const index = await evaluate(`RESTORE.backups.findIndex(b => b.filename === ${JSON.stringify(fixture.target)})`);
   check("the restore target is listed", index >= 0, String(index));
   await click(`#restoreList .restore-row:nth-child(${index + 1})`);
-  await waitFor("document.getElementById('amScreenRestoreConfirm').style.display === 'block'", 10000);
+  await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000);
   await click("button[onclick='confirmRestore()']");
   const restoreShown = await waitFor("document.getElementById('backupNotice').style.display !== 'none'", 10000)
     .then(() => true).catch(() => false);
@@ -38,7 +38,7 @@ export default async function pruneErrors(helpers) {
   check("a failed prune during restore shows in the top banner", restoreShown && /Couldn.t delete 1 old backup./.test(restoreText),
     restoreText);
   const errText = await evaluate("document.getElementById('restore-confirm-err').textContent");
-  check("the restore itself succeeded", errText === "" && await evaluate("document.getElementById('amScreenRestoreConfirm').offsetParent === null"),
+  check("the restore itself succeeded", errText === "" && await evaluate("document.getElementById('rsScreenConfirm').offsetParent === null"),
     errText);
   const names = await evaluate("api().list_backups().then(r => JSON.stringify(r.backups.map(b => b.filename)))");
   check("new backup names carry microseconds",

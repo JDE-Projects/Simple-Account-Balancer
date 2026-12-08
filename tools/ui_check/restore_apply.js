@@ -34,11 +34,11 @@ export default async function restoreApply(helpers) {
     .then(() => true).catch(() => false);
   check("an invalid amount shows its message before the restore", entryErrShown);
 
-  await click("#gearBtn");
-  await click("button[onclick='openRestoreList()']");
+  await click("#menu-file");
+  await click('[data-menu-item="restore"]');
   await waitFor("document.querySelectorAll('#restoreList .restore-row').length > 0", 10000);
   await click("#restoreList .restore-row:last-child");
-  await waitFor("document.getElementById('amScreenRestoreConfirm').style.display === 'block'", 10000);
+  await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000);
   check("the preview is for the oldest backup",
     (await evaluate("RESTORE.pendingFilename")) === fixture.real[0]);
   const text = await evaluate("document.getElementById('restore-confirm-msg').textContent");
@@ -53,7 +53,7 @@ export default async function restoreApply(helpers) {
   const prerestoreBefore = await evaluate(
     "api().list_backups().then(r => r.backups.filter(b => b.is_prerestore).length)");
   await click("button[onclick='confirmRestore()']");
-  const closed = await waitFor("!document.getElementById('acctModalScrim').classList.contains('open') " +
+  const closed = await waitFor("!document.getElementById('restoreModalScrim').classList.contains('open') " +
     "|| document.getElementById('restore-confirm-err').textContent.trim().length > 0", 15000)
     .then(() => true).catch(() => false);
   const err = await evaluate("document.getElementById('restore-confirm-err').textContent.trim()");

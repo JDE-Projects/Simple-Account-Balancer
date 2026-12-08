@@ -9,7 +9,7 @@ export default async function menuBar(helpers) {
 
   await waitFor("typeof api === 'function' && api() && document.getElementById('menu-file')", 10000);
 
-  for (const [key, first] of [["f", "exit"], ["s", "theme-dark"], ["h", "view-readme"]]) {
+  for (const [key, first] of [["f", "backup"], ["s", "theme-dark"], ["h", "view-readme"]]) {
     await alt(key);
     check(`Alt+${key.toUpperCase()} opens its menu with the first item focused`,
       await evaluate(`${opened(key === 'f' ? 'file' : key === 's' ? 'settings' : 'help')} && document.activeElement.dataset.menuItem === '${first}'`),
@@ -17,6 +17,11 @@ export default async function menuBar(helpers) {
     await screenshot(`menu-${key}`);
     await press("Escape");
   }
+
+  await click("#menu-file");
+  const fileMenuItems = await evaluate("JSON.stringify(Array.from(document.querySelectorAll('#menu-dropdown-file > *')).map(item => item.classList.contains('dd-sep') ? 'separator' : item.dataset.menuItem))");
+  check("File menu orders Backup, Restore, a separator, and Exit", fileMenuItems === JSON.stringify(["backup","restore","separator","exit"]), fileMenuItems);
+  await press("Escape");
 
   // A mouse click opens the menu and leaves focus on its button; Down then
   // focuses the first item.

@@ -127,12 +127,12 @@ pipeline from this repo. You can also check the file against the published
 
 ### Backups and restore
 - The app backs up every account automatically when it opens and closes,
-  keeping the newest few (set the count and the folder in account
-  settings). No backup is taken while there are no accounts yet.
-- **Save backup...** in account settings writes a copy of all your data to
+  keeping the newest few (set the count and the folder in
+  **File > Backup**). No backup is taken while there are no accounts yet.
+- **Save backup...** in **File > Backup** writes a copy of all your data to
   any place you pick, such as a USB drive or a cloud folder.
-- **Restore from backup** in account settings lists the automatic backups.
-  **Restore from a file...** on that list takes a backup `.db` file from
+- **File > Restore** lists the automatic backups. **Restore from a
+  file...** in that window takes a backup `.db` file from
   anywhere. Before replacing anything, the app checks the file, shows how
   its accounts compare with yours, and saves a safety backup of your current
   data.
@@ -144,7 +144,7 @@ pipeline from this repo. You can also check the file against the published
   computer.
 
 ### Moving to a new computer or reinstalling
-1. On the old computer, open account settings and use **Save backup...** to
+1. On the old computer, open **File > Backup** and use **Save backup...** to
    save a copy somewhere you can reach from the new one.
 2. Install the app on the new computer and open it.
 3. On the first-launch screen, choose **Restore from a backup...** and pick

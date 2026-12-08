@@ -18,7 +18,7 @@ export default async function menuAltKeys(helpers) {
 
   const on = await evaluate("api().save_startup_check(true)");
   check("the page signalled the Alt+F step", on && on.ok === true, JSON.stringify(on));
-  const fileOpened = await opened("file", "exit");
+  const fileOpened = await opened("file", "backup");
   check("a real Alt+F opens File with its first item focused", fileOpened, "");
   if (fileOpened) await screenshot("alt-f-file");
   await evaluate("closeMenus(); true");
