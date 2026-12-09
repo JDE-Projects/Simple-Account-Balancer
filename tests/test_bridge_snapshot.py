@@ -35,6 +35,7 @@ PUBLIC_API_SIGNATURES = [
     ("get_compare_data", "(self, account_id=None, from_date=None, to_date=None)"),
     ("get_config", "(self)"),
     ("get_payees", "(self, account_id=None)"),
+    ("get_summary", "(self, account_id=None, period=None)"),
     ("get_transactions", "(self, account_id=None, from_date=None, to_date=None, search='')"),
     ("list_backups", "(self)"),
     ("open_readme", "(self)"),

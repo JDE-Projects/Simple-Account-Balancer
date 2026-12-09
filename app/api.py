@@ -10,7 +10,7 @@ from app.debug_log import DebugLog
 from app.services.debug import log as _write_debug_log
 from app.services import (
     accounts, autopays, backup, categories, compare, debug, export, menu_settings, restore,
-    transactions, updates,
+    summary, transactions, updates,
 )
 
 _DATABASE_FAILURE_MESSAGE = "Something went wrong saving your data. Please restart the app."
@@ -221,6 +221,11 @@ class Api:
     @_database_call
     def find_compare_matches(self, account_id=None, amount=None, from_date=None, to_date=None):
         return compare.find_compare_matches(self, account_id, amount, from_date, to_date)
+
+    # --- summary ---------------------------------------------------------------
+    @_database_call
+    def get_summary(self, account_id=None, period=None):
+        return summary.get_summary(self, account_id, period)
 
     # --- CSV export -------------------------------------------------------------
     @_database_call
