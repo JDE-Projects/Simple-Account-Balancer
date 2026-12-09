@@ -35,6 +35,9 @@ If you enjoyed this project and would like to buy me a coffee, check out my [Ko-
 - Compare view for matching a selected range against an optional bank posted
   balance. Found marks are session-only, and the discrepancy finder helps
   track down any unexplained difference.
+- Summary tab: where an account's money went, by category, for last month
+  or the last 3 or 6 months, with money in, money out, and net across the
+  top and a month-by-month chart for any category.
 - Multiple accounts with a simple switcher.
 - CSV export for any date range, including This month, Last month, This year,
   and Last year. Column names are on line 1, and the file name carries the
@@ -125,8 +128,38 @@ pipeline from this repo. You can also check the file against the published
    you match them. Marks are temporary and never change the register. If the
    unexplained difference is nonzero, the finder uses it automatically unless
    you enter a different amount.
-6. Export any date range to CSV from File > Export…, or use Copy to clipboard
+6. Open the Summary tab to see where your money went. See
+   [Summary tab](#summary-tab) below for how it counts.
+7. Export any date range to CSV from File > Export…, or use Copy to clipboard
    there and paste the rows straight into a spreadsheet.
+
+### Summary tab
+- The Summary shows the account chosen at the top of the app. Switch
+  accounts there to see another one.
+- Pick **Last month**, **Last 3 months**, or **Last 6 months**. Periods are
+  whole calendar months before the current one: in December, Last month is
+  all of November and Last 3 months is September to November. The current
+  month and anything dated after today are left out.
+- **Money in** is every deposit in the period, **Money out** is every
+  withdrawal, and **Net** is Money in minus Money out.
+- The ring chart shows Money out by category. The 6 largest categories get
+  their own slice. The 7th onward share one grey "Other" slice, and clicking
+  Other in the list shows the categories inside it.
+- Hover a slice or list row for its amount and share. Click one to see that
+  category for each of the last 6 full months, with a dashed line at its
+  average.
+- The chart counts spending only. Deposits never change a category, so
+  refunds and returns are not subtracted: $500 of clothes with $250 returned
+  shows as $500 of Clothing, and the $250 counts in Money in.
+- Transactions with no category show as "Uncategorized", in grey. A category
+  deleted from the categories list without moving its transactions still
+  counts, shown grey with "(removed)" after its name.
+- "Transfer" is an ordinary category. Money moved to another account counts
+  as spending in the account it leaves and as Money in for the account it
+  reaches. The app does not link the two sides.
+- Colors follow slice size, not the category, so a category's color can
+  change from one period to the next. Every slice is named in the list.
+- The Summary only reads your data. It never changes the register.
 
 ### Backups and restore
 - The app backs up every account automatically when it opens and closes,

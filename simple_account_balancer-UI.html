@@ -22,6 +22,9 @@
   --accent:#4dd6c1; --accent-2:#2bb6a3; --glow:rgba(77,214,193,0.35);
   --amber:#f0b860; --red:#ff6b7a; --green:#5ce39b; --blue:#6db3ff; --purple:#b48cff;
   --btn-text:#042b27;
+  --summary-1:#338ced; --summary-2:#e76624; --summary-3:#00a888; --summary-4:#d28e05;
+  --summary-5:#e24d8b; --summary-6:#0aac23; --summary-7:#9887ef; --summary-8:#eb6263;
+  --summary-muted:var(--text-faint);
   --radius:14px; --radius-sm:9px;
 }
 /* ---- JDE Light Teal tokens (opt-in via body.light) ---- */
@@ -32,6 +35,9 @@ body.light {
   --accent:#178577; --accent-2:#0f6b5f; --glow:rgba(23,133,119,0.20);
   --amber:#e0900a; --red:#cf3b50; --green:#1c9560; --blue:#2b6fd0; --purple:#6f48cf;
   --btn-text:#ffffff;
+  --summary-1:#257de0; --summary-2:#f47230; --summary-3:#00b894; --summary-4:#f2a600;
+  --summary-5:#ee7fac; --summary-6:#008a17; --summary-7:#6a4ce2; --summary-8:#ec4647;
+  --summary-muted:var(--text-faint);
 }
 
 * { box-sizing:border-box; }
@@ -315,7 +321,7 @@ table.register tbody tr:hover .row-actions { opacity:1; }
 
 .empty-hint { padding:40px 24px; text-align:center; color:var(--text-faint); font-size:13.5px; }
 
-/* ---- view tabs (register / compare) ---- */
+/* ---- view tabs (register / compare / summary) ---- */
 .tabs-wrap {
   padding:0 24px 10px; flex:0 0 auto; display:flex; align-items:center;
   justify-content:space-between; gap:14px;
@@ -330,6 +336,23 @@ table.register tbody tr:hover .row-actions { opacity:1; }
 .view-tabs button + button { border-left:1px solid var(--border-2); }
 .view-tabs button:hover:not(.active) { color:var(--text); }
 .view-tabs button.active { background:color-mix(in srgb, var(--accent) 18%, var(--panel-2)); color:var(--accent); }
+
+/* ---- spending summary ---- */
+.summary-wrap { flex:1; min-height:0; overflow:auto; padding:0 24px 18px; }
+.summary-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:12px; flex-wrap:wrap; padding-bottom:12px; }
+.summary-totals { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px; }
+.summary-total { background:linear-gradient(180deg, var(--panel), var(--bg-2)); border:1px solid var(--border); border-radius:var(--radius); padding:13px 16px; min-width:0; }
+.summary-total label { display:block; color:var(--text-faint); font-size:10px; font-weight:600; letter-spacing:.4px; text-transform:uppercase; }
+.summary-total strong { display:block; font:600 20px "JetBrains Mono",monospace; color:var(--text); margin-top:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.summary-total .in { color:var(--green); }.summary-total .out { color:var(--red); }.summary-total .neg { color:var(--red); }.summary-total .pos { color:var(--green); }
+.summary-card { background:linear-gradient(180deg, var(--panel), var(--bg-2)); border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+.summary-card h2 { font-size:16px; margin:0; }.summary-hint { margin:5px 0 16px; color:var(--text-faint); font-size:12px; }
+.summary-main { display:grid; grid-template-columns:minmax(220px, .9fr) minmax(260px, 1.1fr); gap:22px; align-items:center; }
+.summary-donut-wrap { position:relative; width:min(250px, 100%); aspect-ratio:1; margin:auto; }.summary-donut { width:100%; height:100%; overflow:visible; }
+.summary-donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center; }.summary-donut-center span { color:var(--text-faint); font-size:10px; text-transform:uppercase; letter-spacing:.4px; }.summary-donut-center strong { font:600 18px "JetBrains Mono",monospace; margin-top:3px; }
+.summary-list { min-width:0; display:flex; flex-direction:column; gap:3px; }.summary-row { display:grid; grid-template-columns:12px minmax(0,1fr) auto auto; gap:8px; align-items:center; width:100%; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--text); padding:7px 8px; font:inherit; text-align:left; cursor:pointer; }.summary-row:hover, .summary-row:focus-visible { background:color-mix(in srgb, var(--accent) 10%, transparent); outline:none; }.summary-row.selected { background:color-mix(in srgb, var(--accent) 20%, transparent); }.summary-donut:focus, .summary-donut :focus, .summary-donut:focus-visible, .summary-donut :focus-visible { outline:none; }.summary-mark { width:9px; height:9px; border-radius:50%; }.summary-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; }.summary-amount { font:500 12px "JetBrains Mono",monospace; white-space:nowrap; }.summary-percent { color:var(--text-faint); font:11.5px "JetBrains Mono",monospace; white-space:nowrap; }.summary-other-members { margin:0 0 2px 20px; border-left:1px solid var(--border); }.summary-member { grid-template-columns:minmax(0,1fr) auto auto; padding-left:10px; }.summary-expand { color:var(--text-faint); font-size:11px; }
+.summary-months { margin-top:18px; min-height:220px; }.summary-months h3 { margin:0 0 10px; font-size:14px; }.summary-months svg { width:100%; height:220px; display:block; }.summary-placeholder, .summary-empty { color:var(--text-faint); font-size:13px; padding:24px 0; text-align:center; }.summary-tooltip { position:fixed; z-index:70; max-width:260px; padding:8px 10px; border:1px solid var(--border-2); border-radius:var(--radius-sm); background:var(--panel-2); box-shadow:0 8px 20px rgba(0,0,0,.28); color:var(--text); font-size:11.5px; line-height:1.45; pointer-events:none; }.summary-tooltip .name { overflow-wrap:anywhere; font-weight:600; }
+@media (max-width: 720px) { .summary-wrap { padding-left:16px; padding-right:16px; }.summary-main { grid-template-columns:1fr; }.summary-totals { grid-template-columns:1fr; }.summary-card { padding:14px; } }
 
 /* ---- compare ---- */
 .compare-summary {
@@ -722,11 +745,12 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
     </div>
   </div>
 
-  <!-- register / Compare tab strip -->
+  <!-- register / Compare / Summary tab strip -->
   <div class="tabs-wrap" id="viewTabs" style="display:none;">
     <div class="view-tabs">
       <button type="button" class="active" id="tabRegisterBtn" onclick="switchView('register')">Register</button>
       <button type="button" id="tabCompareBtn" onclick="switchView('compare')">Compare</button>
+      <button type="button" id="tabSummaryBtn" onclick="switchView('summary')">Summary</button>
     </div>
     <div class="tab-actions" id="tabActions">
       <button type="button" class="btn" onclick="openAutopayModal()">Autopays</button>
@@ -856,6 +880,23 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
         <tbody id="compareBody"></tbody>
       </table>
       <div class="empty-hint" id="compareEmptyHint" style="display:none;">No transactions in this range.</div>
+    </div>
+  </div>
+
+  <!-- Summary view -->
+  <div id="summaryWrap" class="summary-wrap" style="display:none;">
+    <div class="summary-toolbar">
+      <div id="summaryRangeSlot"></div>
+    </div>
+    <div class="summary-totals">
+      <div class="summary-total"><label>Money in</label><strong class="in" id="summaryMoneyIn">$0.00</strong></div>
+      <div class="summary-total"><label>Money out</label><strong class="out" id="summaryMoneyOut">$0.00</strong></div>
+      <div class="summary-total"><label>Net</label><strong id="summaryNet">$0.00</strong></div>
+    </div>
+    <div class="summary-card">
+      <h2>Spending by category</h2>
+      <div class="summary-hint">Click a category to see it month by month. Hover a slice for details.</div>
+      <div id="summaryContent"></div>
     </div>
   </div>
 
@@ -1390,9 +1431,23 @@ function attachSuggest(input, getItems, onPick, opts){
    Presets: the last N dates counting today, no upper bound. Custom: both ends.
    opts.allowAll (used only by CSV export) adds an "All history" choice
    ahead of the presets and makes it the default; opts.calendarPresets adds
-   calendar ranges after the last-N choices. */
+   calendar ranges after the last-N choices. opts.summaryPresets shows only
+   the three Summary periods and emits {period, label}, with no Custom inputs. */
 function createRangeControl(container, onChange, opts){
   opts = opts || {};
+  if (opts.summaryPresets){
+    const presets = [
+      { key:"last_month", label:"Last month" },
+      { key:"last_3_months", label:"Last 3 months" },
+      { key:"last_6_months", label:"Last 6 months" },
+    ];
+    container.innerHTML = `<div class="range-ctl"><select class="range-select">${presets.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join("")}</select></div>`;
+    const sel = container.querySelector(".range-select");
+    const emit = () => { const preset = presets.find(p => p.key === sel.value); onChange({ period:preset.key, label:preset.label }); };
+    sel.addEventListener("change", emit);
+    emit();
+    return { reset(){ sel.value = "last_month"; emit(); } };
+  }
   const PRESETS = [
     { key:"7", days:7, label:"Last 7 Days", token:"Last7Days" },
     { key:"14", days:14, label:"Last 14 Days", token:"Last14Days" },
@@ -1678,7 +1733,7 @@ async function refreshForActiveAccount(){
   clearEntryError();
   renderHeader();
   const tasks = [refreshPayees()];
-  tasks.push(currentView === "compare" ? loadCompare() : loadRegister());
+  tasks.push(currentView === "compare" ? loadCompare() : currentView === "summary" ? loadSummary() : loadRegister());
   await Promise.all(tasks);
 }
 
@@ -1766,7 +1821,7 @@ async function submitEntry(){
   $("editingNote").style.display = "none";
   $("entryForm").classList.remove("editing");
   clearEntryFields(true);
-  await Promise.all([loadRegister(), refreshCategories(), refreshPayees()]);
+  await Promise.all([loadRegister(), refreshCategories(), refreshPayees(), loadSummary()]);
   $("f-payee").focus();
 }
 
@@ -1885,7 +1940,7 @@ async function confirmEstimateAmount(){
     return;
   }
   closeConfirmEstimateModal();
-  await loadRegister();
+  await Promise.all([loadRegister(), loadSummary()]);
 }
 
 /* ---------- day-scoped reorder ---------- */
@@ -1943,7 +1998,7 @@ async function saveReorder(){
     return;
   }
   closeReorderModal();
-  await loadRegister();
+  await Promise.all([loadRegister(), loadSummary()]);
 }
 
 /* Derived, live from the register payload each reload; never stored, so it
@@ -1994,12 +2049,12 @@ async function confirmDelete(){
     // Leave the modal open so the message is visible; if the row is already
     // gone the register behind the modal is stale, so clear it out too.
     $("del-err").textContent = (r && r.error) || "Something went wrong.";
-    if (r && r.error === "That transaction no longer exists.") await loadRegister();
+    if (r && r.error === "That transaction no longer exists.") await Promise.all([loadRegister(), loadSummary()]);
     return;
   }
   closeDeleteModal();
   if (editingId === id) resetEntryForm();
-  await loadRegister();
+  await Promise.all([loadRegister(), loadSummary()]);
 }
 
 async function loadRegister(){
@@ -2093,15 +2148,193 @@ function initCompareUI(){
   }, { defaultDays:90 });
 }
 
+/* ---------- Summary view ---------- */
+let summaryUIInit = false;
+let summaryPeriod = "last_month";
+let summaryData = null;
+let summaryLoadSequence = 0;
+let summarySelectedKey = null;
+let summaryOtherExpanded = false;
+
+function initSummaryUI(){
+  if (summaryUIInit) return;
+  summaryUIInit = true;
+  createRangeControl($("summaryRangeSlot"), (range) => {
+    summaryPeriod = range.period;
+    loadSummary();
+  }, { summaryPresets:true });
+}
+function summaryColor(entry, index){
+  return entry.kind === "other" || entry.kind === "uncategorized" || entry.kind === "removed"
+    ? "var(--summary-muted)" : `var(--summary-${index % 8 + 1})`;
+}
+function setSummaryTotals(data){
+  const moneyIn = data ? data.money_in_cents : 0;
+  const moneyOut = data ? data.money_out_cents : 0;
+  const net = data ? data.net_cents : 0;
+  $("summaryMoneyIn").textContent = fmtMoney(moneyIn);
+  $("summaryMoneyOut").textContent = fmtMoney(moneyOut);
+  const netEl = $("summaryNet");
+  netEl.textContent = fmtMoney(net);
+  netEl.classList.toggle("neg", net < 0);
+  netEl.classList.toggle("pos", net >= 0);
+}
+async function loadSummary(){
+  if (currentView !== "summary" || !api() || !STATE.account) return;
+  const accountId = STATE.account && STATE.account.id;
+  const period = summaryPeriod;
+  const sequence = ++summaryLoadSequence;
+  const oldKey = summarySelectedKey;
+  summaryData = null;
+  summarySelectedKey = null;
+  setSummaryTotals(null);
+  $("summaryContent").innerHTML = `<div class="summary-placeholder">Loading summary…</div>`;
+  let r;
+  try { r = await api().get_summary(accountId, period); } catch (e) { r = null; }
+  if (sequence !== summaryLoadSequence || currentView !== "summary" || accountId !== (STATE.account && STATE.account.id) || period !== summaryPeriod) return;
+  if (!r || !r.ok){
+    setSummaryTotals(null);
+    $("summaryContent").innerHTML = `<div class="summary-empty">Summary is unavailable.</div>`;
+    showErrorNotice((r && r.error) || "Couldn't load the summary.");
+    return;
+  }
+  summaryData = r;
+  const entries = summaryEntries();
+  summarySelectedKey = entries.some(entry => entry.key === oldKey) ? oldKey : (r.slices.length ? r.slices[0].key : null);
+  setSummaryTotals(r);
+  renderSummary();
+}
+function summaryEntries(){
+  if (!summaryData) return [];
+  return summaryData.slices.flatMap(slice => [slice].concat(slice.members || []));
+}
+function summaryEntry(key){ return summaryEntries().find(entry => entry.key === key) || null; }
+function summaryTooltip(entry){
+  return `<div class="name" title="${esc(entry.name)}">${esc(entry.name)}</div><div>${esc(fmtMoney(entry.amount_cents))} · ${(entry.percent_tenths / 10).toFixed(1)}%</div>`;
+}
+function showSummaryTooltip(event, key){
+  const entry = summaryEntry(key);
+  if (!entry) return;
+  let tip = $("summaryTooltip");
+  if (!tip){ tip = document.createElement("div"); tip.id = "summaryTooltip"; tip.className = "summary-tooltip"; document.body.appendChild(tip); }
+  tip.innerHTML = summaryTooltip(entry);
+  tip.style.display = "block";
+  if (Number.isFinite(event.clientX)) moveSummaryTooltip(event);
+  else {
+    const rect = event.currentTarget.getBoundingClientRect();
+    moveSummaryTooltip({ clientX:rect.right, clientY:rect.top });
+  }
+}
+function moveSummaryTooltip(event){
+  const tip = $("summaryTooltip");
+  if (!tip || tip.style.display === "none") return;
+  tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, event.clientX + 12)}px`;
+  tip.style.top = `${Math.min(window.innerHeight - tip.offsetHeight - 8, event.clientY + 12)}px`;
+}
+function hideSummaryTooltip(){ const tip = $("summaryTooltip"); if (tip) tip.style.display = "none"; }
+function selectSummaryEntry(key){
+  if (!summaryEntry(key)) return;
+  summarySelectedKey = key;
+  markSummarySelection();
+  renderSummaryMonths();
+}
+function markSummarySelection(){
+  document.querySelectorAll("#summaryContent .summary-row").forEach(row => row.classList.toggle("selected", row.dataset.summaryKey === summarySelectedKey));
+}
+function summaryRowHtml(entry, index, member){
+  const mark = member ? "" : `<span class="summary-mark" style="background:${summaryColor(entry, index)}"></span>`;
+  const cls = member ? "summary-row summary-member" : "summary-row";
+  return `<button type="button" class="${cls}" data-summary-key="${esc(entry.key)}" title="${esc(entry.name)}">${mark}<span class="summary-name">${esc(entry.name)}</span><span class="summary-amount">${esc(fmtMoney(entry.amount_cents))}</span><span class="summary-percent">${(entry.percent_tenths / 10).toFixed(1)}%</span></button>`;
+}
+function renderSummary(){
+  const content = $("summaryContent");
+  if (!summaryData || !summaryData.slices.length){ content.innerHTML = `<div class="summary-empty">No spending in this period.</div>`; return; }
+  const total = summaryData.money_out_cents;
+  const radius = 42, circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const arcs = summaryData.slices.map((slice, index) => {
+    const length = circumference * slice.amount_cents / total;
+    const dash = slice.amount_cents === total ? `${circumference} 0` : `${length} ${circumference - length}`;
+    const path = `<circle class="summary-slice" data-summary-key="${esc(slice.key)}" cx="50" cy="50" r="${radius}" fill="none" stroke="${summaryColor(slice, index)}" stroke-width="15" stroke-dasharray="${dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)" style="cursor:pointer"/>`;
+    offset += length;
+    return path;
+  }).join("");
+  const rows = summaryData.slices.map((slice, index) => {
+    const members = slice.kind === "other" && summaryOtherExpanded
+      ? `<div class="summary-other-members">${slice.members.map(member => summaryRowHtml(member, index, true)).join("")}</div>` : "";
+    return `<div>${summaryRowHtml(slice, index, false)}${members}</div>`;
+  }).join("");
+  content.innerHTML = `<div class="summary-main"><div class="summary-donut-wrap"><svg class="summary-donut" viewBox="0 0 100 100" role="img" aria-label="Money out by category">${arcs}</svg><div class="summary-donut-center"><span>Money out</span><strong>${esc(fmtMoney(total))}</strong></div></div><div class="summary-list">${rows}</div></div><div class="summary-months" id="summaryMonths"></div>`;
+  content.querySelectorAll("[data-summary-key]").forEach(element => {
+    const key = element.dataset.summaryKey;
+    if (element.classList.contains("summary-slice")){
+      // The hover box names a slice, which has no text of its own. List rows
+      // already show name, amount, and percent. A slice never takes focus,
+      // so clicking it draws no outline; keyboard users pick from the list.
+      element.addEventListener("mousedown", event => event.preventDefault());
+      element.addEventListener("mouseenter", event => showSummaryTooltip(event, key));
+      element.addEventListener("mousemove", moveSummaryTooltip);
+      element.addEventListener("mouseleave", hideSummaryTooltip);
+    }
+    element.addEventListener("click", () => {
+      const entry = summaryEntry(key);
+      if (entry && entry.kind === "other" && element.classList.contains("summary-row")) { summaryOtherExpanded = !summaryOtherExpanded; renderSummary(); }
+      selectSummaryEntry(key);
+    });
+    element.addEventListener("keydown", event => { if (event.key === "Enter"){ event.preventDefault(); element.click(); } });
+  });
+  markSummarySelection();
+  renderSummaryMonths();
+}
+function renderSummaryMonths(){
+  const target = $("summaryMonths");
+  const entry = summaryEntry(summarySelectedKey);
+  if (!entry){ target.innerHTML = ""; return; }
+  const values = entry.monthly_cents;
+  const average = entry.monthly_average_cents;
+  const left = 42, right = 62, top = 20, bottom = 40, width = 600, height = 220, plotHeight = height - top - bottom;
+  const maxAbove = Math.max(0, ...values, average);
+  const span = Math.max(1, maxAbove);
+  const zeroY = top + plotHeight;
+  const y = value => zeroY - value / span * plotHeight;
+  const barWidth = 50, step = (width - left - right) / values.length;
+  const yearLabels = summaryData.months.map((month, index) => {
+    const parts = month.split("-"); const date = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    const priorYear = index ? summaryData.months[index - 1].slice(0, 4) : "";
+    return `${date.toLocaleString("en-US", {month:"short"})}${parts[0] !== priorYear ? ` ${parts[0]}` : ""}`;
+  });
+  const bars = values.map((value, index) => { const x = left + step * index + (step - barWidth) / 2; const valueY = y(value); return `<rect x="${x}" y="${Math.min(zeroY, valueY)}" width="${barWidth}" height="${Math.max(1, Math.abs(zeroY - valueY))}" rx="3" fill="var(--accent)"/><text x="${x + barWidth / 2}" y="${value < 0 ? Math.max(zeroY, valueY) + 12 : Math.min(zeroY, valueY) - 4}" text-anchor="middle" fill="var(--text)" font-size="10" class="summary-col-amount">${esc(fmtMoney(value))}</text><text x="${x + barWidth / 2}" y="${height - 15}" text-anchor="middle" fill="var(--text-faint)" font-size="10">${esc(yearLabels[index])}</text>`; }).join("");
+  const averageY = y(entry.monthly_average_cents);
+  target.innerHTML = `<h3 title="${esc(entry.name)}">${esc(entry.name)}</h3><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Monthly spending for ${esc(entry.name)}"><defs><mask id="summaryAverageMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect x="0" y="0" width="${width}" height="${height}" fill="white"/></mask></defs><line x1="${left}" y1="${zeroY}" x2="${width - right}" y2="${zeroY}" stroke="var(--text-faint)" stroke-width="1"/><line x1="${left}" y1="${averageY}" x2="${width - right}" y2="${averageY}" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="5 4" mask="url(#summaryAverageMask)"/><text x="${width - right + 6}" y="${averageY - 2}" text-anchor="start" fill="var(--amber)" font-size="10">Average</text><text x="${width - right + 6}" y="${averageY + 10}" text-anchor="start" fill="var(--amber)" font-size="10">${esc(fmtMoney(average))}</text>${bars}</svg>`;
+  // Cut a gap in the average line behind each column amount, measured from
+  // the drawn text, so the dashes never touch a label.
+  const mask = target.querySelector("#summaryAverageMask");
+  target.querySelectorAll(".summary-col-amount").forEach(label => {
+    const box = label.getBBox();
+    const gap = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    gap.setAttribute("x", box.x - 5);
+    gap.setAttribute("y", box.y - 5);
+    gap.setAttribute("width", box.width + 10);
+    gap.setAttribute("height", box.height + 10);
+    gap.setAttribute("fill", "black");
+    mask.appendChild(gap);
+  });
+}
+
 function switchView(view){
   currentView = view;
   $("registerWrap").style.display = view === "register" ? "flex" : "none";
   $("compareWrap").style.display = view === "compare" ? "flex" : "none";
+  $("summaryWrap").style.display = view === "summary" ? "block" : "none";
   $("tabRegisterBtn").classList.toggle("active", view === "register");
   $("tabCompareBtn").classList.toggle("active", view === "compare");
+  $("tabSummaryBtn").classList.toggle("active", view === "summary");
   $("tabActions").style.display = view === "register" ? "flex" : "none";
   if (view === "compare"){
     loadCompare(); // data may have changed in the register, always refresh
+  } else if (view === "summary"){
+    initSummaryUI();
+    loadSummary();
   } else {
     loadRegister(); // edits made while comparing must never look stale
   }
@@ -2688,7 +2921,7 @@ async function pickAccount(id){
   // redundant load from refreshForActiveAccount.
   if (registerRangeCtl) registerRangeCtl.reset();
   if (compareRangeCtl) compareRangeCtl.reset();
-  await refreshPayees();
+  await Promise.all([refreshPayees(), loadSummary()]);
 }
 
 async function createAccountsModalAccount(){
@@ -2967,7 +3200,7 @@ async function confirmRestore(){
   RESTORE.token = null;
   applyConfig(r);
   closeRestoreModal();
-  await Promise.all([refreshForActiveAccount(), refreshCategories()]);
+  await Promise.all([refreshForActiveAccount(), refreshCategories(), loadSummary()]);
   if (r.warning) showBackupNotice(r.warning);
 }
 
@@ -3092,8 +3325,10 @@ function showRegisterView(){
   $("viewTabs").style.display = "flex";
   $("registerWrap").style.display = "flex";
   $("compareWrap").style.display = "none";
+  $("summaryWrap").style.display = "none";
   $("tabRegisterBtn").classList.add("active");
   $("tabCompareBtn").classList.remove("active");
+  $("tabSummaryBtn").classList.remove("active");
   $("tabActions").style.display = "flex";
   currentView = "register";
   $("headCenter").style.display = "flex";
@@ -3103,6 +3338,7 @@ function showRegisterView(){
 function showFirstRunView(){
   $("registerWrap").style.display = "none";
   $("compareWrap").style.display = "none";
+  $("summaryWrap").style.display = "none";
   $("viewTabs").style.display = "none";
   $("headCenter").style.display = "none";
   $("firstrunWrap").style.display = "flex";
@@ -3183,7 +3419,7 @@ async function confirmFirstRunRestore(){
     closeFirstRunRestoreModal();
     applyConfig(r);
     showRegisterView();
-    await Promise.all([loadRegister(), refreshCategories(), refreshPayees()]);
+    await Promise.all([loadRegister(), refreshCategories(), refreshPayees(), loadSummary()]);
     if (r.warning) showBackupNotice(r.warning);
   } catch (e) {
     errEl.textContent = (e && e.message) || "Couldn't restore that backup.";
@@ -3303,7 +3539,7 @@ async function saveRenameCategory(id){
   CATEGORIES = r.categories;
   editingCategoryId = null;
   renderCategoryList();
-  await Promise.all([loadRegister(), refreshAutopays()]);
+  await Promise.all([loadRegister(), refreshAutopays(), loadSummary()]);
 }
 
 function startDeleteCategory(id){
@@ -3358,7 +3594,7 @@ async function deleteCategoryNow(id, reassignTo){
   pendingDeleteCategory = null;
   showCategoryListScreen();
   renderCategoryList();
-  await Promise.all([loadRegister(), refreshAutopays()]);
+  await Promise.all([loadRegister(), refreshAutopays(), loadSummary()]);
 }
 
 /* ---------- autopays modal ---------- */
@@ -3676,6 +3912,7 @@ async function boot(){
 
   initRegisterUI();
   initCompareUI();
+  initSummaryUI();
 
   if (STATE.hasAccount){
     showRegisterView();

@@ -146,6 +146,11 @@
       "fixture": "tools/ui_check/fixture_scroll_contain.py",
       "timeout_s": 120
     },
+    "summary": {
+      "script": "tools/ui_check/summary.js",
+      "fixture": "tools/ui_check/fixture_summary.py",
+      "timeout_s": 120
+    },
     "focus-ring": {
       "script": "tools/ui_check/focus_ring.js",
       "fixture": "tools/ui_check/fixture_focus_ring.py",
