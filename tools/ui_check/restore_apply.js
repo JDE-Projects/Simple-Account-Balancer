@@ -35,9 +35,10 @@ export default async function restoreApply(helpers) {
   check("an invalid amount shows its message before the restore", entryErrShown);
 
   await click("#menu-file");
-  await click('[data-menu-item="restore"]');
-  await waitFor("document.querySelectorAll('#restoreList .restore-row').length > 0", 10000);
-  await click("#restoreList .restore-row:last-child");
+  await click('[data-menu-item="backup-restore"]');
+  await click("#backupRestoreRestoreTab");
+  await waitFor("document.querySelectorAll('#restoreList .rs-row').length > 0", 10000);
+  await click("#restoreList .rs-row:last-child");
   await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000);
   check("the preview is for the oldest backup",
     (await evaluate("RESTORE.pendingFilename")) === fixture.real[0]);
@@ -53,7 +54,7 @@ export default async function restoreApply(helpers) {
   const prerestoreBefore = await evaluate(
     "api().list_backups().then(r => r.backups.filter(b => b.is_prerestore).length)");
   await click("button[onclick='confirmRestore()']");
-  const closed = await waitFor("!document.getElementById('restoreModalScrim').classList.contains('open') " +
+  const closed = await waitFor("!document.getElementById('backupRestoreModalScrim').classList.contains('open') " +
     "|| document.getElementById('restore-confirm-err').textContent.trim().length > 0", 15000)
     .then(() => true).catch(() => false);
   const err = await evaluate("document.getElementById('restore-confirm-err').textContent.trim()");

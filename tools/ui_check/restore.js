@@ -15,17 +15,18 @@ export default async function restore(helpers) {
   // a) the restore list shows the real backups only: the fixture's two plus
   // the backup the app itself takes at launch.
   await click("#menu-file");
-  await click('[data-menu-item="restore"]');
-  await waitFor("document.querySelectorAll('#restoreList .restore-row').length > 0", 10000);
+  await click('[data-menu-item="backup-restore"]');
+  await click("#backupRestoreRestoreTab");
+  await waitFor("document.querySelectorAll('#restoreList .rs-row').length > 0", 10000);
   const listed = JSON.parse(await evaluate("JSON.stringify(RESTORE.backups.map(b => b.filename))"));
-  const rows = await evaluate("document.querySelectorAll('#restoreList .restore-row').length");
+  const rows = await evaluate("document.querySelectorAll('#restoreList .rs-row').length");
   check("one row per listed backup", rows === listed.length, `${rows} rows, ${listed.length} listed`);
   check("both planted backups are listed", fixture.real.every(n => listed.includes(n)), JSON.stringify(listed));
   check("no look-alike file is listed", !listed.some(n => fixture.look_alikes.includes(n)), JSON.stringify(listed));
   check("every listed file has an exact backup name",
     listed.every(n => /^balancer_(prerestore_)?[0-9]{8}_[0-9]{6}(_[0-9]{6})?\.db$/.test(n)), JSON.stringify(listed));
   check("oldest planted backup sorts last", listed[listed.length - 1] === fixture.real[0], JSON.stringify(listed));
-  const tagCount = await evaluate("document.querySelectorAll('#restoreList .restore-row-tag').length");
+  const tagCount = await evaluate("document.querySelectorAll('#restoreList .rs-pill').length");
   check("the pre-restore backup is tagged", tagCount === 1, String(tagCount));
   // Not clicked: it opens the native file picker, which the driver can't reach.
   const restoreFileReady = await evaluate(
@@ -42,7 +43,7 @@ export default async function restore(helpers) {
   await evaluate(`RESTORE.backups = [{filename: ${JSON.stringify(hostile)}, timestamp: "2026-01-03T09:00:00", is_prerestore: false, size_bytes: 1}]; renderRestoreList(); true`);
   const inlineHandlers = await evaluate("document.querySelectorAll('#restoreList [onclick]').length");
   check("restore rows carry no inline click code", inlineHandlers === 0, String(inlineHandlers));
-  await click("#restoreList .restore-row");
+  await click("#restoreList .rs-row");
   const refused = await waitFor("document.getElementById('restore-list-err').textContent.trim().length > 0", 5000)
     .then(() => true).catch(() => false);
   check("clicking a script-shaped name is refused with a message", refused,
@@ -52,8 +53,8 @@ export default async function restore(helpers) {
 
   // c) back to the real list, preview a real backup, then cancel.
   await evaluate("loadRestoreList(); true");
-  await waitFor(`document.querySelectorAll('#restoreList .restore-row').length === ${listed.length}`, 10000);
-  await click("#restoreList .restore-row:last-child");
+  await waitFor(`document.querySelectorAll('#restoreList .rs-row').length === ${listed.length}`, 10000);
+  await click("#restoreList .rs-row:last-child");
   const previewShown = await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000)
     .then(() => true).catch(() => false);
   check("clicking a real backup opens its preview", previewShown);

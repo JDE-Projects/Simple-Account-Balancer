@@ -1,8 +1,9 @@
 """pywebview bridge."""
 
+import os
+import secrets
 import sqlite3
 import threading
-import secrets
 from functools import wraps
 
 from app import db, paths, prefs, utils
@@ -70,6 +71,7 @@ class Api:
         )
         prefs.set_log(self._log)
         self._backup_notice = None
+        self._backup_migration_notice = None
         self._autopay_notice = None
         self._autopay_notice_is_error = False
 
@@ -259,15 +261,6 @@ class Api:
     def save_startup_check(self, on):
         return menu_settings.save_startup_check(self._log, on)
 
-    def choose_backup_folder(self):
-        return backup.choose_backup_folder(self)
-
-    def reset_backup_folder(self):
-        return backup.reset_backup_folder(self)
-
-    def set_backup_keep(self, n):
-        return backup.set_backup_keep(self, n)
-
     # --- backup restore ---------------------------------------------------------
     def _validate_backup_filename(self, filename):
         return restore._validate_backup_filename(self, filename)
@@ -287,6 +280,26 @@ class Api:
 
     def list_backups(self):
         return backup.list_backups(self)
+
+    def get_backups_summary(self):
+        try:
+            listed = backup.list_backups(self)
+            if not listed.get("ok"):
+                raise OSError("backup listing failed")
+            items = listed["backups"]
+            manual = prefs.load_prefs().get("last_manual_backup")
+            if not (isinstance(manual, dict) and isinstance(manual.get("path"), str)
+                    and isinstance(manual.get("created_at"), str)):
+                manual = None
+            else:
+                manual = {"path": manual["path"], "created_at": manual["created_at"],
+                          "exists": os.path.isfile(manual["path"])}
+            return {"ok": True, "last_backup": items[0]["timestamp"] if items else None,
+                    "kept": len(items), "oldest": items[-1]["timestamp"] if items else None,
+                    "last_saved": manual}
+        except Exception as error:
+            self._log(f"get_backups_summary failed: {utils.describe_error(error)}")
+            return {"ok": False, "error": "Couldn't read the backups."}
 
     @_database_call
     def preview_restore(self, filename):

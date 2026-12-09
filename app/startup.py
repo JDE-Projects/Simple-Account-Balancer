@@ -3,7 +3,7 @@
 import os
 from dataclasses import dataclass
 
-from app import config, db, paths, utils
+from app import config, db, prefs, utils
 from app.services import backup
 
 
@@ -34,17 +34,17 @@ def exit_backup_needed(api, db_path: str) -> bool:
 
 def prepare_database(api, db_path: str) -> StartupResult:
     """Recover, check, and snapshot an existing database before open_db."""
+    backup.migrate_backup_folder(api)
     if not os.path.exists(db_path):
         return StartupResult("continue", [])
 
     recovery = db.recover_and_check(db_path)
     if recovery.status == "damaged":
         api._log(f"Launch database check failed: {recovery.detail}")
-        effective_dir, is_custom = backup.effective_backup_dir()
-        folders = [effective_dir]
-        default_dir = os.path.join(paths.app_dir(), config.BACKUP_DIRNAME)
-        if is_custom:
-            folders.append(default_dir)
+        folders = [backup.backups_dir()]
+        old_folder = prefs.load_prefs().get("backup_folder")
+        if isinstance(old_folder, str) and old_folder:
+            folders.append(old_folder)
         return StartupResult("damaged", folders)
     if recovery.status == "unavailable":
         api._log(f"Launch database unavailable: {recovery.detail}")
@@ -63,28 +63,21 @@ def prepare_database(api, db_path: str) -> StartupResult:
             api._log(f"Launch backup account check failed: {type(error).__name__}")
         # Launch backup precedes open_db after recovery, so it remains a
         # pre-migration snapshot while SQLite has already resolved any hot journal.
-        ok, used_fallback, actual_dir, prune_failed, cleanup_failed = backup._run_backup_with_fallback(
+        ok, actual_dir, prune_failed, cleanup_failed = backup._run_automatic_backup(
             db_path, source_conn=recovery.conn
         )
     finally:
         recovery.conn.close()
 
-    folder_kind = "the fallback folder" if used_fallback else "the backup folder"
     if ok:
-        api._log(f"Launch backup created in {folder_kind}")
+        api._log("Launch backup created in the backup folder")
     else:
-        api._log(f"Launch backup failed, tried {folder_kind}")
-    if used_fallback:
-        api._log("Backup folder unreachable at launch, used the fallback folder")
+        api._log("Launch backup failed, tried the backup folder")
     backup._log_cleanup_failures(api, "Launch", cleanup_failed)
     if not ok:
         api._add_backup_notice(f"Today's backup couldn't be saved. Tried to write it to {actual_dir}.")
-    elif used_fallback:
-        api._add_backup_notice(
-            f"Backup folder wasn't reachable. Today's backup was saved to {actual_dir} instead."
-        )
     if ok and prune_failed:
-        api._log(f"Launch prune couldn't delete {len(prune_failed)} file(s) in {folder_kind}")
+        api._log(f"Launch prune couldn't delete {len(prune_failed)} file(s) in the backup folder")
         api._add_backup_notice(utils._prune_failed_message(len(prune_failed)))
     if not ok and recovery.version < config.SCHEMA_VERSION:
         return StartupResult("upgrade_blocked", [actual_dir])

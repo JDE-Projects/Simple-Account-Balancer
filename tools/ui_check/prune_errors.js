@@ -25,11 +25,12 @@ export default async function pruneErrors(helpers) {
 
   // b) restore the planted pre-restore backup; its safety-copy prune fails.
   await click("#menu-file");
-  await click('[data-menu-item="restore"]');
+  await click('[data-menu-item="backup-restore"]');
+  await click("#backupRestoreRestoreTab");
   await waitFor("RESTORE.backups.length > 0", 10000);
   const index = await evaluate(`RESTORE.backups.findIndex(b => b.filename === ${JSON.stringify(fixture.target)})`);
   check("the restore target is listed", index >= 0, String(index));
-  await click(`#restoreList .restore-row:nth-child(${index + 1})`);
+  await click(`#restoreList .rs-row:nth-child(${index + 1})`);
   await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 10000);
   await click("button[onclick='confirmRestore()']");
   const restoreShown = await waitFor("document.getElementById('backupNotice').style.display !== 'none'", 10000)

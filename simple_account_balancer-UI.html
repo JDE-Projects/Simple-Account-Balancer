@@ -466,7 +466,6 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .modal .m-msg .m-detail { display:block; margin-top:8px; color:var(--text-dim); font-size:12.5px; }
 .modal .m-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
 .modal .err { color:var(--red); font-size:12px; margin-top:-6px; margin-bottom:10px; min-height:1em; }
-.modal #bk-err { margin-top:8px; }
 .accounts-modal { width:640px; max-width:90vw; height:430px; max-height:calc(100vh - 24px); padding:0; display:flex; overflow:hidden; position:relative; }
 .accounts-side { width:220px; flex:0 0 auto; background:var(--panel-2); border-right:1px solid var(--border); padding:20px 14px; display:flex; flex-direction:column; min-height:0; }
 .accounts-side h3 { margin:0 6px 12px; }
@@ -490,31 +489,34 @@ table.register tr.compare-flash { animation:compareFlash 1.2s ease; }
 .ap-variable-row input[type="checkbox"] { accent-color:var(--amber); cursor:pointer; width:15px; height:15px; flex:0 0 auto; }
 .ap-variable-row label { font-size:12.5px; color:var(--text); cursor:pointer; user-select:none; }
 
-/* ---- Backup window's rows ---- */
-.am-hint { font-size:11.5px; color:var(--text-faint); line-height:1.5; margin-bottom:8px; }
-.bk-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
-.bk-path-text {
-  flex:1; font-size:12px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis;
-  white-space:nowrap; min-width:0;
-}
-.am-keep-label { font-size:12px; color:var(--text-dim); white-space:nowrap; }
-.am-keep-input {
-  font-family:"JetBrains Mono", monospace; font-size:13px; color:var(--text); width:56px; text-align:center;
-  background:var(--panel-2); border:1px solid var(--border-2); border-radius:var(--radius-sm);
-  padding:6px 4px; outline:none; transition:.15s;
-}
-.am-keep-input:focus { border-color:var(--accent); }
-
-/* ---- restore-from-backup screens (inside the Restore window) ---- */
-.restore-list { max-height:280px; overflow-y:auto; margin:4px 0 10px; border-top:1px solid var(--border); }
-.restore-row {
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:9px 4px; border-bottom:1px solid var(--border); cursor:pointer; transition:.15s;
-}
-.restore-row:hover { background:color-mix(in srgb, var(--accent) 8%, transparent); }
-.restore-row-date { font-size:12.5px; color:var(--text); }
-.restore-row-tag { font-size:11px; color:var(--text-faint); }
-.restore-empty { padding:14px 4px; font-size:12.5px; color:var(--text-faint); }
+/* ---- backup and restore ---- */
+.backup-restore-modal { width:640px; max-width:calc(100vw - 28px); }
+.backup-restore-modal h3 { margin-bottom:10px; }
+.backup-restore-tabs { margin-bottom:10px; }
+.backup-restore-tabs button:focus-visible, .rs-row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.bk-section { border-top:1px solid var(--border); padding:16px 0 14px; }
+.bk-section:first-of-type { border-top:0; padding-top:8px; }
+.bk-heading { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; }
+.bk-explain, .rs-intro { font-size:12.5px; color:var(--text-dim); line-height:1.5; margin:0 0 10px; }
+.bk-facts { display:grid; grid-template-columns:110px minmax(0, 1fr); gap:6px 12px; font-size:13px; margin:0 0 12px; align-items:baseline; }
+.bk-facts dt { color:var(--text-dim); }
+.bk-facts dd { margin:0; min-width:0; }
+.bk-path { font-family:"JetBrains Mono", monospace; font-size:11.5px; overflow-wrap:anywhere; }
+.backup-migration-modal { width:440px; }
+.bm-lead { font-size:13.5px; line-height:1.55; margin:0 0 14px; }
+.bm-note { font-size:12.5px; color:var(--text-dim); line-height:1.5; margin:0 0 18px; }
+.bk-warning { color:var(--amber); font-size:12.5px; margin:0 0 10px; }
+.bk-ok { color:var(--green); font-size:12.5px; margin:0 0 10px; }
+.bk-action { display:flex; justify-content:flex-end; gap:8px; }
+.rs-list { max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); margin:0 0 10px; }
+.rs-row { width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.rs-row:last-child { border-bottom:0; }
+.rs-row:hover { background:color-mix(in srgb, var(--accent) 8%, transparent); }
+.rs-date { font-size:13px; }
+.rs-age { font-size:11.5px; color:var(--text-faint); white-space:nowrap; }
+.rs-pill { font-size:10.5px; color:var(--amber); border:1px solid color-mix(in srgb, var(--amber) 45%, transparent); border-radius:99px; padding:1px 8px; margin-left:8px; }
+.rs-empty { padding:14px 12px; font-size:12.5px; color:var(--text-faint); }
+.rs-confirm-heading { font-size:13.5px; font-weight:600; margin:0 0 10px; overflow-wrap:anywhere; }
 
 /* ---- manage categories modal ---- */
 .cat-modal { width:420px; }
@@ -958,52 +960,57 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
     </div>
   </div>
 
-  <!-- backup modal -->
-  <div class="modal-scrim" id="backupModalScrim">
-    <div class="modal">
-      <h3>Backup</h3>
-      <div class="am-hint">Backups cover all accounts and run automatically when the app opens and closes. Save backup copies them to a place you pick, such as a USB drive.</div>
-      <div class="bk-row">
-        <span class="mono bk-path-text" id="bk-path">Not set</span>
+  <!-- backup and restore modal -->
+  <div class="modal-scrim" id="backupRestoreModalScrim">
+    <div class="modal backup-restore-modal" role="dialog" aria-modal="true" aria-labelledby="backupRestoreTitle">
+      <h3 id="backupRestoreTitle">Backup &amp; Restore</h3>
+      <div class="view-tabs backup-restore-tabs" role="tablist" aria-label="Backup and restore">
+        <button type="button" id="backupRestoreBackupTab" class="active" role="tab" aria-selected="true" aria-controls="backupRestoreBackupPanel" onclick="showBackupRestoreTab('backup')">Backup</button>
+        <button type="button" id="backupRestoreRestoreTab" role="tab" aria-selected="false" aria-controls="backupRestoreRestorePanel" onclick="showBackupRestoreTab('restore')">Restore</button>
       </div>
-      <div class="bk-row">
-        <button class="btn" onclick="chooseBackupFolder()">Change folder</button>
-        <button class="btn" id="bk-reset-btn" style="display:none;" onclick="resetBackupFolderClick()">Reset to default</button>
+      <div id="backupRestoreBackupPanel" role="tabpanel" aria-labelledby="backupRestoreBackupTab">
+        <section class="bk-section">
+          <p class="bk-heading">Automatic backups</p>
+          <p class="bk-explain">The app saves a copy of all your accounts each time it opens and closes, in the backups folder next to the app. It keeps every backup from the last week and one a day going back about a month.</p>
+          <dl class="bk-facts"><dt>Last backup</dt><dd id="bk-last-backup">None yet</dd><dt>Kept</dt><dd id="bk-kept">None yet</dd></dl>
+        </section>
+        <section class="bk-section">
+          <p class="bk-heading">Saved copy</p>
+          <p class="bk-explain">Save a copy of all your accounts as one file, to keep on another drive or to move to a new computer.</p>
+          <dl class="bk-facts"><dt>Last saved</dt><dd id="bk-last-saved">Not saved yet</dd></dl>
+          <p class="bk-warning" id="bk-missing" style="display:none;">That file has been moved or deleted.</p>
+          <p class="bk-ok" id="bk-status" style="display:none;"></p>
+          <p class="bk-warning" id="bk-warning" style="display:none;"></p>
+          <div class="bk-action"><button type="button" class="btn" id="bk-save-btn" onclick="saveBackupCopyClick()">Save a backup&hellip;</button></div>
+        </section>
+        <div class="err" id="bk-err"></div>
+        <div class="m-foot"><button class="btn" id="backupRestoreClose" onclick="closeBackupRestoreModal()">Close</button></div>
       </div>
-      <div class="bk-row">
-        <span class="am-keep-label">Keep last</span>
-        <input id="bk-keep" type="number" min="1" max="50" class="mono am-keep-input" onchange="onBackupKeepChange()">
-        <span class="am-keep-label">backups</span>
-      </div>
-      <button type="button" class="btn" id="bk-save-btn" onclick="saveBackupCopyClick()">Save backup&hellip;</button>
-      <div class="am-hint" id="bk-status" style="display:none;"></div>
-      <div class="err" id="bk-err"></div>
-      <div class="m-foot">
-        <button class="btn" onclick="closeBackupModal()">Close</button>
+      <div id="backupRestoreRestorePanel" role="tabpanel" aria-labelledby="backupRestoreRestoreTab" style="display:none;">
+        <div id="rsScreenList">
+          <p class="rs-intro">Pick an automatic backup from the list, or choose a file you saved yourself. You'll see what would change before anything is replaced, and your current accounts are backed up first, so you can return to them from this list.</p>
+          <p class="bk-heading">Automatic backups</p>
+          <div class="rs-list" id="restoreList"></div>
+          <div class="err" id="restore-list-err"></div>
+          <div class="m-foot"><button class="btn" onclick="closeBackupRestoreModal()">Close</button><button class="btn primary" id="restore-file-btn" onclick="restoreFromFileClick()">Choose a saved file&hellip;</button></div>
+        </div>
+        <div id="rsScreenConfirm" style="display:none;">
+          <p class="rs-confirm-heading" id="restore-confirm-heading"></p>
+          <div class="m-msg" id="restore-confirm-msg"></div>
+          <div class="err" id="restore-confirm-err"></div>
+          <div class="m-foot"><button class="btn" onclick="cancelRestoreConfirm()">Back</button><button class="btn danger" onclick="confirmRestore()">Restore this backup</button></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- restore modal -->
-  <div class="modal-scrim" id="restoreModalScrim">
-    <div class="modal">
-      <h3>Restore</h3>
-      <div id="rsScreenList">
-        <div class="restore-list" id="restoreList"></div>
-        <div class="err" id="restore-list-err"></div>
-        <div class="m-foot">
-          <button class="btn" id="restore-file-btn" onclick="restoreFromFileClick()">Restore from a file&hellip;</button>
-          <button class="btn" onclick="closeRestoreModal()">Close</button>
-        </div>
-      </div>
-      <div id="rsScreenConfirm" style="display:none;">
-        <div class="m-msg" id="restore-confirm-msg"></div>
-        <div class="err" id="restore-confirm-err"></div>
-        <div class="m-foot">
-          <button class="btn" onclick="cancelRestoreConfirm()">Cancel</button>
-          <button class="btn danger" onclick="confirmRestore()">Restore</button>
-        </div>
-      </div>
+  <div class="modal-scrim" id="backupMigrationModalScrim">
+    <div class="modal backup-migration-modal" role="dialog" aria-modal="true" aria-labelledby="backupMigrationTitle">
+      <h3 id="backupMigrationTitle">Backups have moved</h3>
+      <p class="bm-lead">Automatic backups are now always kept in the backups folder next to the app.</p>
+      <dl class="bk-facts" id="backupMigrationFacts"></dl>
+      <p class="bm-note" id="backupMigrationNote"></p>
+      <div class="m-foot"><button class="btn primary" id="backupMigrationOk" onclick="closeBackupMigrationModal()">OK</button></div>
     </div>
   </div>
 
@@ -1236,8 +1243,7 @@ let STATE = { version:"1.0.0", theme:"dark", allowedThemes:["dark","light"], deb
     {label:"Website", url:"https://jde-projects.com"},
     {label:"GitHub", url:"https://github.com/JDE-Projects/Simple-Account-Balancer"},
     {label:"Buy me a coffee", url:"https://ko-fi.com/jdeprojects"},
-  ], hasAccount:false, account:null, accounts:[], backupFolder:null,
-  backupFolderIsCustom:false, backupKeep:5, estimatedDueCount:0 };
+  ], hasAccount:false, account:null, accounts:[], estimatedDueCount:0 };
 let UPDATE = {result:null, inFlight:null};
 let TX = [];
 let direction = "withdraw";
@@ -1602,8 +1608,7 @@ async function exitApplication(){
 
 const menuDefinitions = [
   {key:"file", label:"File", mnemonic:"F", build(){ return [
-    {id:"backup", label:"Backup", action:openBackupModal, disabled:!STATE.account},
-    {id:"restore", label:"Restore", action:openRestoreModal, disabled:!STATE.account},
+    {id:"backup-restore", label:"Backup & Restore…", action:openBackupRestoreModal, disabled:!STATE.account},
     {separator:true},
     {id:"export", label:"Export…", action:openExportModal, disabled:!STATE.account},
     {separator:true},
@@ -1733,9 +1738,6 @@ function applyConfig(cfg){
   STATE.hasAccount = cfg.has_account;
   STATE.account = cfg.account;
   STATE.accounts = cfg.accounts || [];
-  STATE.backupFolder = cfg.backup_folder || null;
-  STATE.backupFolderIsCustom = !!cfg.backup_folder_is_custom;
-  STATE.backupKeep = cfg.backup_keep || 5;
 }
 async function refreshForActiveAccount(){
   if (editingId) cancelEdit();
@@ -2952,85 +2954,108 @@ async function createAccountsModalAccount(){
   if (r.warning) showErrorNotice(r.warning);
 }
 
-/* ---------- backup modal ---------- */
-function openBackupModal(){
-  $("bk-err").textContent = "";
-  renderBackupSection();
-  $("backupModalScrim").classList.add("open");
-}
-function closeBackupModal(){
-  $("backupModalScrim").classList.remove("open");
-}
-function renderBackupSection(){
-  $("bk-path").textContent = STATE.backupFolder || "Not set";
-  $("bk-path").title = STATE.backupFolder || "";
-  $("bk-reset-btn").style.display = STATE.backupFolderIsCustom ? "inline-block" : "none";
-  $("bk-keep").value = STATE.backupKeep || 5;
+/* ---------- backup and restore ---------- */
+let backupRestoreReturnFocus = null;
+function openBackupRestoreModal(){
+  backupRestoreReturnFocus = document.activeElement;
   $("bk-status").style.display = "none";
+  $("bk-warning").style.display = "none";
+  $("backupRestoreModalScrim").classList.add("open");
+  showBackupRestoreTab("backup");
+  setTimeout(() => $("backupRestoreBackupTab").focus(), 0);
 }
-async function chooseBackupFolder(){
-  if (!api()) return;
-  const r = await api().choose_backup_folder();
-  if (!r || !r.ok){
-    $("bk-err").textContent = (r && r.error) || "Couldn't set the backup folder.";
-    return;
+function closeBackupRestoreModal(){
+  discardHeldRestoreFile();
+  $("backupRestoreModalScrim").classList.remove("open");
+  if (backupRestoreReturnFocus && typeof backupRestoreReturnFocus.focus === "function") backupRestoreReturnFocus.focus();
+  backupRestoreReturnFocus = null;
+}
+function showBackupRestoreTab(tab){
+  const backup = tab === "backup";
+  if (backup && $("rsScreenConfirm").style.display !== "none") cancelRestoreConfirm();
+  $("backupRestoreBackupPanel").style.display = backup ? "block" : "none";
+  $("backupRestoreRestorePanel").style.display = backup ? "none" : "block";
+  $("backupRestoreBackupTab").classList.toggle("active", backup);
+  $("backupRestoreRestoreTab").classList.toggle("active", !backup);
+  $("backupRestoreBackupTab").setAttribute("aria-selected", String(backup));
+  $("backupRestoreRestoreTab").setAttribute("aria-selected", String(!backup));
+  if (backup) loadBackupsSummary();
+  else openRestoreList();
+}
+$("backupRestoreBackupTab").addEventListener("keydown", event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft"){
+    event.preventDefault();
+    showBackupRestoreTab("restore");
+    $("backupRestoreRestoreTab").focus();
   }
-  if (r.cancelled) return;
-  STATE.backupFolder = r.backup_folder;
-  STATE.backupFolderIsCustom = !!r.backup_folder_is_custom;
+});
+$("backupRestoreRestoreTab").addEventListener("keydown", event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft"){
+    event.preventDefault();
+    showBackupRestoreTab("backup");
+    $("backupRestoreBackupTab").focus();
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("backupRestoreModalScrim").classList.contains("open")){
+    event.preventDefault();
+    closeBackupRestoreModal();
+  }
+});
+function formatKeptBackups(summary){
+  if (!summary.kept) return "None yet";
+  const oldest = new Date(summary.oldest);
+  if (isNaN(oldest.getTime())) return String(summary.kept);
+  const options = {month:"long", day:"numeric"};
+  if (oldest.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return `${summary.kept.toLocaleString()}, going back to ${oldest.toLocaleDateString([], options)}`;
+}
+function renderBackupsSummary(summary){
+  $("bk-last-backup").textContent = summary.last_backup ? formatBackupDate(summary.last_backup) : "None yet";
+  $("bk-kept").textContent = formatKeptBackups(summary);
+  const saved = summary.last_saved;
+  const lastSaved = $("bk-last-saved");
+  $("bk-missing").style.display = "none";
+  if (!saved){ lastSaved.textContent = "Not saved yet"; return; }
+  const date = document.createElement("div");
+  date.textContent = formatBackupDate(saved.created_at);
+  const path = document.createElement("div");
+  path.className = "bk-path";
+  path.textContent = saved.path;
+  lastSaved.replaceChildren(date, path);
+  $("bk-missing").style.display = saved.exists ? "none" : "block";
+}
+async function loadBackupsSummary(){
   $("bk-err").textContent = "";
-  renderBackupSection();
+  if (!api()) return;
+  const r = await api().get_backups_summary();
+  if (!r || !r.ok){ $("bk-err").textContent = (r && r.error) || "Couldn't read the backups."; return; }
+  renderBackupsSummary(r);
 }
 async function saveBackupCopyClick(){
   if (!api()) return;
   const button = $("bk-save-btn");
   button.disabled = true;
   $("bk-status").style.display = "none";
+  $("bk-warning").style.display = "none";
   try {
     const r = await api().save_backup_copy();
     if (r && r.cancelled) return;
     if (!r || !r.ok){
-      $("bk-err").textContent = ((r && r.error) || "Couldn't save the backup.")
-        + ((r && r.cleanup_warning) ? ` ${r.cleanup_warning}` : "");
+      $("bk-err").textContent = (r && r.error) || "Couldn't save the backup.";
+      if (r && r.cleanup_warning){ $("bk-warning").textContent = r.cleanup_warning; $("bk-warning").style.display = "block"; }
       return;
     }
     $("bk-err").textContent = "";
-    $("bk-status").textContent = "Backup saved." + (r.cleanup_warning ? ` ${r.cleanup_warning}` : "");
+    $("bk-status").textContent = "Backup saved.";
     $("bk-status").style.display = "block";
+    const warning = [r.cleanup_warning, r.warning].filter(Boolean).join(" ");
+    if (warning){ $("bk-warning").textContent = warning; $("bk-warning").style.display = "block"; }
+    await loadBackupsSummary();
   } finally {
     button.disabled = false;
   }
 }
-async function resetBackupFolderClick(){
-  if (!api()) return;
-  const r = await api().reset_backup_folder();
-  if (!r || !r.ok){
-    $("bk-err").textContent = (r && r.error) || "Couldn't reset the backup folder.";
-    return;
-  }
-  STATE.backupFolder = r.backup_folder;
-  STATE.backupFolderIsCustom = !!r.backup_folder_is_custom;
-  $("bk-err").textContent = "";
-  renderBackupSection();
-}
-async function onBackupKeepChange(){
-  if (!api()) return;
-  let n = parseInt($("bk-keep").value, 10);
-  if (!Number.isFinite(n)) n = STATE.backupKeep || 5;
-  const r = await api().set_backup_keep(n);
-  if (!r || !r.ok){
-    // Snap the input back to the stored value, but say why: a silent revert
-    // reads as the app changing its mind, not as a failed save.
-    $("bk-err").textContent = (r && r.error) || "Couldn't save the backup count.";
-    $("bk-keep").value = STATE.backupKeep;
-    return;
-  }
-  STATE.backupKeep = r.backup_keep;
-  $("bk-err").textContent = "";
-  $("bk-keep").value = STATE.backupKeep;
-}
-
-/* ---------- restore from backup ---------- */
 function discardHeldRestoreFile(){
   const token = RESTORE.token;
   RESTORE.token = null;
@@ -3044,19 +3069,14 @@ function formatBackupDate(iso){
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleString([], { year:"numeric", month:"long", day:"numeric", hour:"numeric", minute:"2-digit" });
 }
-function openRestoreModal(){
+function openRestoreList(){
   discardHeldRestoreFile();
   RESTORE.preview = null;
   RESTORE.pendingFilename = null;
   RESTORE.source = "list";
   $("rsScreenList").style.display = "block";
   $("rsScreenConfirm").style.display = "none";
-  $("restoreModalScrim").classList.add("open");
   loadRestoreList();
-}
-function closeRestoreModal(){
-  discardHeldRestoreFile();
-  $("restoreModalScrim").classList.remove("open");
 }
 async function loadRestoreList(){
   const errEl = $("restore-list-err");
@@ -3075,27 +3095,42 @@ async function loadRestoreList(){
 function renderRestoreList(){
   const list = $("restoreList");
   if (!RESTORE.backups.length){
-    list.innerHTML = `<div class="restore-empty">No backups found yet.</div>`;
+    list.innerHTML = `<div class="rs-empty">No automatic backups yet.</div>`;
     return;
   }
   // Built as elements with a click listener, never as markup with the
   // filename inside, so no filename can become script.
   list.replaceChildren(...RESTORE.backups.map(b => {
-    const row = document.createElement("div");
-    row.className = "restore-row";
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "rs-row";
     const date = document.createElement("span");
-    date.className = "restore-row-date";
+    date.className = "rs-date";
     date.textContent = formatBackupDate(b.timestamp);
     row.append(date);
     if (b.is_prerestore){
       const tag = document.createElement("span");
-      tag.className = "restore-row-tag";
-      tag.textContent = "(pre-restore)";
-      row.append(" ", tag);
+      tag.className = "rs-pill";
+      tag.textContent = "pre-restore";
+      date.append(" ", tag);
     }
+    const age = document.createElement("span");
+    age.className = "rs-age";
+    age.textContent = formatBackupAge(b.timestamp);
+    row.append(age);
     row.addEventListener("click", () => previewRestoreClick(b.filename));
     return row;
   }));
+}
+function formatBackupAge(iso){
+  const elapsed = Math.max(0, Date.now() - new Date(iso).getTime());
+  const minutes = Math.floor(elapsed / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 async function previewRestoreClick(filename){
   const errEl = $("restore-list-err");
@@ -3109,6 +3144,7 @@ async function previewRestoreClick(filename){
   RESTORE.preview = r;
   RESTORE.pendingFilename = filename;
   RESTORE.source = "list";
+  $("restore-confirm-heading").textContent = `Backup from ${formatBackupDate(r.timestamp)}`;
   $("restore-confirm-msg").innerHTML = buildRestoreConfirmHtml(r);
   $("restore-confirm-err").textContent = "";
   $("rsScreenList").style.display = "none";
@@ -3135,13 +3171,13 @@ async function restoreFromFileClick(){
   RESTORE.pendingFilename = null;
   RESTORE.source = "file";
   RESTORE.token = r.token;
+  $("restore-confirm-heading").textContent = `${r.source_name}, saved ${formatBackupDate(r.timestamp)}`;
   $("restore-confirm-msg").innerHTML = buildRestoreConfirmHtml(r);
   $("restore-confirm-err").textContent = "";
   $("rsScreenList").style.display = "none";
   $("rsScreenConfirm").style.display = "block";
 }
 function buildRestoreConfirmHtml(preview){
-  const dateStr = formatBackupDate(preview.timestamp);
   const lines = preview.accounts.map(a => {
     const name = `<strong>${esc(a.name)}</strong>`;
     if (a.kind === "same"){
@@ -3177,11 +3213,7 @@ function buildRestoreConfirmHtml(preview){
   lines.push(preview.autopays === "same"
     ? "<strong>Autopays</strong>: no differences."
     : "<strong>Autopays</strong>: will change back to the backup's version.");
-  const heading = RESTORE.source === "file"
-    ? `Restore <strong>${esc(preview.source_name)}</strong>, saved ${esc(dateStr)}?`
-    : `<strong>Restore the backup from ${esc(dateStr)}?</strong>`;
-  return heading +
-    `<span class="m-detail">Compared to your current register:<br>${lines.join("<br>")}</span>` +
+  return `<span class="m-detail">Compared to your current register:<br>${lines.join("<br>")}</span>` +
     `<span class="m-detail">Your current register will be backed up first, so this can be undone.</span>`;
 }
 function cancelRestoreConfirm(){
@@ -3189,6 +3221,48 @@ function cancelRestoreConfirm(){
   $("rsScreenConfirm").style.display = "none";
   $("rsScreenList").style.display = "block";
 }
+function showBackupMigrationNotice(notice){
+  // Built as elements, never markup, so a folder name can't become script.
+  const fact = (label, value, isPath) => {
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    if (isPath){
+      const path = document.createElement("span");
+      path.className = "bk-path";
+      path.textContent = value;
+      dd.append(path);
+    } else {
+      dd.textContent = value;
+    }
+    return [dt, dd];
+  };
+  const count = notice.count || 0;
+  let facts, note;
+  if (notice.kind === "missing"){
+    facts = fact("Old folder", notice.folder, true);
+    note = "That folder couldn't be found, so its backups weren't copied. You can still restore one from File > Backup & Restore, using Choose a saved file.";
+  } else if (notice.kind === "empty"){
+    facts = [...fact("Copied", "None", false), ...fact("From", notice.folder, true)];
+    note = "The old folder had no backups to copy. Nothing in it was changed.";
+  } else {
+    facts = [...fact("Copied", `${count} backup${count === 1 ? "" : "s"}`, false), ...fact("From", notice.folder, true)];
+    note = `You can restore ${count === 1 ? "it" : "them"} from File > Backup & Restore. The originals weren't changed.`;
+  }
+  $("backupMigrationFacts").replaceChildren(...facts);
+  $("backupMigrationNote").textContent = note;
+  $("backupMigrationModalScrim").classList.add("open");
+  setTimeout(() => $("backupMigrationOk").focus(), 0);
+}
+function closeBackupMigrationModal(){
+  $("backupMigrationModalScrim").classList.remove("open");
+}
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("backupMigrationModalScrim").classList.contains("open")){
+    event.preventDefault();
+    closeBackupMigrationModal();
+  }
+});
 async function confirmRestore(){
   if ((!RESTORE.pendingFilename && RESTORE.source !== "file") || !api()) return;
   const errEl = $("restore-confirm-err");
@@ -3208,7 +3282,7 @@ async function confirmRestore(){
   }
   RESTORE.token = null;
   applyConfig(r);
-  closeRestoreModal();
+  closeBackupRestoreModal();
   await Promise.all([refreshForActiveAccount(), refreshCategories(), loadSummary()]);
   if (r.warning) showBackupNotice(r.warning);
 }
@@ -3914,6 +3988,9 @@ async function boot(){
   initMenuBar(cfg.theme || "dark");
   if (cfg.backup_notice){
     showBackupNotice(cfg.backup_notice);
+  }
+  if (cfg.backup_migration_notice){
+    showBackupMigrationNotice(cfg.backup_migration_notice);
   }
   if (cfg.autopay_notice){
     showAutopayNotice(cfg.autopay_notice, cfg.autopay_notice_is_error);

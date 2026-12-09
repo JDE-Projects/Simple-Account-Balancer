@@ -3,9 +3,9 @@ import datetime
 
 import pytest
 
-from app import db
+from app import db, paths
 import app.api as sab
-from app.services import autopays, backup
+from app.services import autopays
 
 POST_FAILURE_NOTICE = (
     "Autopays couldn't be added to the register today. Nothing was posted, and "
@@ -20,7 +20,7 @@ POST_FAILURE_ERROR = (
 def _make_api(tmp_path, monkeypatch):
     backups = tmp_path / "backups"
     backups.mkdir()
-    monkeypatch.setattr(backup, "effective_backup_dir", lambda: (str(backups), False))
+    monkeypatch.setattr(paths, "app_dir", lambda: str(tmp_path))
     db_path = str(tmp_path / "live.db")
     api = sab.Api("test")
     api.set_conn(db.open_db(db_path))

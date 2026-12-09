@@ -9,9 +9,9 @@ export default async function firstRunRestore(helpers) {
   await waitFor("document.getElementById('firstrunWrap').style.display !== 'none'", 10000);
   await click("#menu-file");
   const setupFileMenuDisabled = await evaluate(
-    "JSON.stringify(Object.fromEntries(['backup', 'restore'].map(id => [id, document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
+    "JSON.stringify(Object.fromEntries(['backup-restore'].map(id => [id, document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
   );
-  check("File disables Backup and Restore on the first-run setup screen", setupFileMenuDisabled === JSON.stringify({backup:true, restore:true}), setupFileMenuDisabled);
+  check("File disables Backup & Restore on the first-run setup screen", setupFileMenuDisabled === JSON.stringify({"backup-restore":true}), setupFileMenuDisabled);
   await evaluate("closeMenus(); true");
 
   const setup = await evaluate(`(() => {
@@ -122,9 +122,9 @@ export default async function firstRunRestore(helpers) {
     JSON.stringify(config.accounts));
   await click("#menu-file");
   const restoredFileMenuEnabled = await evaluate(
-    "JSON.stringify(Object.fromEntries(['backup', 'restore'].map(id => [id, !document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
+    "JSON.stringify(Object.fromEntries(['backup-restore'].map(id => [id, !document.querySelector('#menu-dropdown-file [data-menu-item=\\\"' + id + '\\\"]').disabled])))"
   );
-  check("File enables Backup and Restore after first-launch restore", restoredFileMenuEnabled === JSON.stringify({backup:true, restore:true}), restoredFileMenuEnabled);
+  check("File enables Backup & Restore after first-launch restore", restoredFileMenuEnabled === JSON.stringify({"backup-restore":true}), restoredFileMenuEnabled);
   await evaluate("closeMenus(); true");
   check("Restore brings back the backup category", categories.categories.some(category => category.name === "Restore Check"),
     JSON.stringify(categories.categories));

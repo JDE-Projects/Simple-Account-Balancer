@@ -3,7 +3,7 @@
 import datetime
 
 from app import config, prefs, utils
-from app.services import backup, menu_settings
+from app.services import menu_settings
 
 def _get_account(api, account_id=None):
     cur = api._conn.cursor()
@@ -67,7 +67,6 @@ def get_config(api):
                 account = api._get_account(active_id)
             if account is None:
                 account = api._get_account(accounts[0]["id"])
-        backup_dir, backup_is_custom = backup.effective_backup_dir()
         return {
             "ok": True,
             "version": api._version,
@@ -80,10 +79,8 @@ def get_config(api):
             "has_account": account is not None,
             "account": api._account_payload(account) if account is not None else None,
             "accounts": accounts,
-            "backup_folder": backup_dir,
-            "backup_folder_is_custom": backup_is_custom,
-            "backup_keep": backup._clamp_backup_keep(prefs_data.get("backup_keep")),
             "backup_notice": api._backup_notice,
+            "backup_migration_notice": api._backup_migration_notice,
             "autopay_notice": api._autopay_notice,
             "autopay_notice_is_error": api._autopay_notice_is_error,
         }

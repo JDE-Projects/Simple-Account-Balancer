@@ -42,7 +42,6 @@ export default async function debugLog(helpers) {
   await screenshot("pushed-debug-log-warning");
 
   // c) write a line, then turn logging off and back on through the menu.
-  await evaluate("api().set_backup_keep(5)");
   await clickDebugLog(click, waitFor);
   await waitFor("STATE.debugOn === false", 5000).catch(() => {});
   check("Debug log turns off", await evaluate("STATE.debugOn") === false);

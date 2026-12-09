@@ -29,59 +29,7 @@ def _make_api(tmp_path, monkeypatch):
     return api
 
 
-# --- Fix 2a: user-facing settings must report the failure -------------------
-
-def test_choose_backup_folder_reports_error_when_pref_write_fails(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    api.set_window(_FakeWindow(str(tmp_path)))
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
-    result = api.choose_backup_folder()
-    assert result["ok"] is False
-    assert "error" in result
-
-
-def test_choose_backup_folder_succeeds_when_pref_write_succeeds(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    api.set_window(_FakeWindow(str(tmp_path)))
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: True)
-    result = api.choose_backup_folder()
-    assert result["ok"] is True
-    assert result["backup_folder"] == str(tmp_path)
-
-
-def test_reset_backup_folder_reports_error_when_pref_write_fails(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
-    result = api.reset_backup_folder()
-    assert result["ok"] is False
-    assert "error" in result
-
-
-def test_reset_backup_folder_succeeds_when_pref_write_succeeds(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: True)
-    result = api.reset_backup_folder()
-    assert result["ok"] is True
-    assert result["backup_folder_is_custom"] is False
-
-
-def test_set_backup_keep_reports_error_when_pref_write_fails(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
-    result = api.set_backup_keep(10)
-    assert result["ok"] is False
-    assert "error" in result
-
-
-def test_set_backup_keep_succeeds_when_pref_write_succeeds(tmp_path, monkeypatch):
-    api = _make_api(tmp_path, monkeypatch)
-    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: True)
-    result = api.set_backup_keep(10)
-    assert result["ok"] is True
-    assert result["backup_keep"] == 10
-
-
-# --- Fix 2b: account ops must succeed even when the pref write fails --------
+# --- Account operations must succeed even when the pref write fails ----------
 
 def test_create_account_succeeds_even_if_pref_write_fails(tmp_path, monkeypatch):
     api = _make_api(tmp_path, monkeypatch)

@@ -10,7 +10,6 @@ APP_DIRECTORY = REPOSITORY_ROOT / "app"
 IGNORED_GUARD_DIRECTORIES = {".git", "__pycache__", ".pytest_cache", ".venv", ".ruff_cache"}
 APP_DATA_PATCH_TARGETS = {
     "app_dir": "app.paths.app_dir",
-    "effective_backup_dir": "app.services.backup.effective_backup_dir",
 }
 
 
@@ -50,9 +49,4 @@ def reject_new_repository_paths():
 @pytest.fixture(autouse=True)
 def isolate_app_data(tmp_path, monkeypatch):
     """Keep app data and default backups within each test's temporary folder."""
-    backups_dir = tmp_path / "backups"
     monkeypatch.setattr(APP_DATA_PATCH_TARGETS["app_dir"], lambda: str(tmp_path))
-    monkeypatch.setattr(
-        APP_DATA_PATCH_TARGETS["effective_backup_dir"],
-        lambda: (str(backups_dir), False),
-    )

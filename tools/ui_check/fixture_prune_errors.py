@@ -1,10 +1,11 @@
 """ui_drive fixture for the prune-errors scenario. Builds a live database in
-the copied app folder with "Keep last" set to 1, then plants old backups and
+the copied app folder, then plants old backups and
 holds some of them open, which makes Windows refuse to delete them, so the
 app's own pruning really fails:
 
-- an old regular backup, held for HOLD_S seconds: the launch prune fails on
-  it, then it is released so the closing backup's prune succeeds (a failed
+- an old regular backup, held for HOLD_S seconds, behind 10 newer old
+  backups so the keep-the-10-newest rule doesn't protect it: the launch
+  prune fails on it, then it is released so the closing backup's prune succeeds (a failed
   closing prune shows a Windows message box the driver can't dismiss);
 - an old pre-restore backup, held for the whole run: the prune after the
   pre-restore safety copy fails on it during a restore.
@@ -21,11 +22,12 @@ app_dir = os.environ["UI_DRIVE_APP_DIR"]
 sys.path.insert(0, app_dir)
 
 from app.api import Api  # noqa: E402
-from app import config, db, prefs  # noqa: E402
+from app import config, db  # noqa: E402
 
 HOLD_S = 20
 TARGET = "balancer_prerestore_20260102_090000.db"
 OLD_REGULAR = "balancer_20200101_000000.db"
+NEWER_OLD_REGULAR = [f"balancer_202002{day:02d}_000000.db" for day in range(1, 11)]
 OLD_PRERESTORE = [
     "balancer_prerestore_20200101_000000.db",
     "balancer_prerestore_20200102_000000.db",
@@ -45,12 +47,7 @@ api.add_transaction(cfg["account"]["id"], "2026-01-16", "Grocery store", "", "",
 conn.commit()
 conn.close()
 
-prefs_data = prefs.load_prefs()
-prefs_data["backup_keep"] = 1
-if not prefs.save_prefs(prefs_data):
-    raise SystemExit("couldn't save prefs")
-
-for name in [TARGET, OLD_REGULAR, *OLD_PRERESTORE]:
+for name in [TARGET, OLD_REGULAR, *NEWER_OLD_REGULAR, *OLD_PRERESTORE]:
     shutil.copy2(db_path, os.path.join(backups_dir, name))
 
 held_regular = open(os.path.join(backups_dir, OLD_REGULAR), "rb")

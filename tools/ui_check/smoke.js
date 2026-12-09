@@ -39,7 +39,7 @@ export default async function smoke(helpers) {
   check("menu bar sits at the header's right edge on the first-run screen", menuRightGap >= 0 && menuRightGap <= 40, `${menuRightGap}px from the right`);
   const menuItems = await evaluate("JSON.stringify(Object.fromEntries(['file','settings','help'].map(k => [k, Array.from(document.querySelectorAll('#menu-dropdown-' + k + ' .dd-item')).map(i => i.dataset.menuItem)])))");
   check("each menu holds its standard items",
-    menuItems === JSON.stringify({file:["backup","restore","export","exit"], settings:["accounts","autopays","theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
+    menuItems === JSON.stringify({file:["backup-restore","export","exit"], settings:["accounts","autopays","theme-dark","theme-light","debug","startup-check"], help:["view-readme","check-updates","about"]}),
     menuItems);
   await chooseMenuItem(click, waitFor, "help", "about");
   await waitFor("document.getElementById('aboutModalScrim').classList.contains('open')", 5000);
@@ -175,17 +175,17 @@ export default async function smoke(helpers) {
   await press("Escape");
   await waitFor("!document.getElementById('menu-dropdown-settings').classList.contains('open')", 5000);
 
-  // f) File > Backup offers Save backup. Not clicked: it opens the native
+  // f) File > Backup & Restore offers Save a backup. Not clicked: it opens the native
   // save dialog, which the driver can't reach.
   await click("#menu-file");
-  await click('[data-menu-item="backup"]');
+  await click('[data-menu-item="backup-restore"]');
   await waitFor("document.getElementById('bk-save-btn').offsetParent !== null", 5000);
   const saveBackupReady = await evaluate(
     "!document.getElementById('bk-save-btn').disabled && typeof api().save_backup_copy === 'function'"
   );
   check("Save backup button is shown, enabled, and wired to Python", saveBackupReady);
   await screenshot("backup-window");
-  await evaluate("closeBackupModal()");
+  await evaluate("closeBackupRestoreModal()");
 
   await click("#menu-settings");
   await click('[data-menu-item="accounts"]');
