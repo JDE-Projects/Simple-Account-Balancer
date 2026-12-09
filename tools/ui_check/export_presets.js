@@ -3,7 +3,9 @@
 // Last year) with real clicks and keys, and checks the window holds the
 // matching range token with no dates of its own (Python works out the dates).
 // Then clicks Export with a stand-in for the save step that records what the
-// window sends and reports a cancelled save, so no Save dialog opens.
+// window sends and reports a cancelled save, so no Save dialog opens. Last, it
+// clicks Copy to clipboard with a stand-in that reports 2 rows copied, so the
+// real clipboard is never touched.
 
 export default async function exportPresets(helpers) {
   const { click, press, evaluate, waitFor, check, screenshot, fixture } = helpers;
@@ -71,4 +73,22 @@ export default async function exportPresets(helpers) {
   await evaluate("api().export_csv = window.uiDriveExportCsv; true");
   const closed = await waitFor(`!${modalOpen("exportModalScrim")}`, 5000).then(() => true).catch(() => false);
   check("a cancelled save closes the Export window", closed, String(closed));
+
+  // Reopen and click Copy to clipboard through a stand-in that reports 2 rows.
+  await click("#menu-file");
+  await click('[data-menu-item="export"]');
+  await waitFor(modalOpen("exportModalScrim"), 5000);
+  const copyStubbed = await evaluate(`(() => { const bridge = api(); window.uiDriveCopyExport = bridge.copy_export; window.uiDriveCopyArgs = null; bridge.copy_export = async (...args) => { window.uiDriveCopyArgs = args; return {ok:true, count:2}; }; return true; })()`);
+  check("the copy stand-in is in place", copyStubbed === true, String(copyStubbed));
+  await click("#export-copy-btn");
+  await waitFor("window.uiDriveCopyArgs !== null", 5000);
+  const copySent = JSON.parse(await evaluate("JSON.stringify(window.uiDriveCopyArgs)"));
+  check("Copy to clipboard sends the account", copySent[0] === fixture.account_id, JSON.stringify(copySent));
+  const copiedNote = await waitFor("document.getElementById('export-note').textContent === 'Copied 2 transactions.'", 5000)
+    .then(() => true).catch(() => false);
+  check("Copy to clipboard reports the rows copied", copiedNote,
+    await evaluate("document.getElementById('export-note').textContent"));
+  await evaluate("api().copy_export = window.uiDriveCopyExport; true");
+  const copyClosed = await waitFor(`!${modalOpen("exportModalScrim")}`, 5000).then(() => true).catch(() => false);
+  check("a finished copy closes the Export window", copyClosed, String(copyClosed));
 }

@@ -3043,13 +3043,13 @@ function openExportModal(){
 function closeExportModal(){
   $("exportModalScrim").classList.remove("open");
 }
-async function runExport(){
+async function runExportAction(method, buttonId, verb){
   const errEl = $("export-err");
   errEl.textContent = "";
   if (!api() || !STATE.account) return;
-  const btn = $("export-btn");
+  const btn = $(buttonId);
   btn.disabled = true;
-  const r = await api().export_csv(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
+  const r = await api()[method](STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
   btn.disabled = false;
   if (!r || !r.ok){
     errEl.textContent = (r && r.error) || "Something went wrong.";
@@ -3060,27 +3060,12 @@ async function runExport(){
     return;
   }
   const note = $("export-note");
-  note.textContent = `Exported ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
+  note.textContent = `${verb} ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
   note.style.display = "block";
   setTimeout(closeExportModal, 1200);
 }
-async function runCopyExport(){
-  const errEl = $("export-err");
-  errEl.textContent = "";
-  if (!api() || !STATE.account) return;
-  const btn = $("export-copy-btn");
-  btn.disabled = true;
-  const r = await api().copy_export(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
-  btn.disabled = false;
-  if (!r || !r.ok){
-    errEl.textContent = (r && r.error) || "Something went wrong.";
-    return;
-  }
-  const note = $("export-note");
-  note.textContent = `Copied ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
-  note.style.display = "block";
-  setTimeout(closeExportModal, 1200);
-}
+function runExport(){ return runExportAction("export_csv", "export-btn", "Exported"); }
+function runCopyExport(){ return runExportAction("copy_export", "export-copy-btn", "Copied"); }
 
 /* ---------- first run ---------- */
 async function createAccount(){
