@@ -1,6 +1,6 @@
 // ui_drive scenario: keyboard focus rings and account-switcher roving focus.
 export default async function focusRing(helpers) {
-  const { click, press, keysFocused, evaluate, waitFor, check, fixture, screenshot } = helpers;
+  const { click, press, evaluate, waitFor, check, fixture, screenshot } = helpers;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const open = id => `document.getElementById('${id}').classList.contains('open')`;
   const focused = selector => evaluate(`document.activeElement === document.querySelector(${JSON.stringify(selector)})`);
@@ -84,8 +84,9 @@ export default async function focusRing(helpers) {
   }
 
   await evaluate("document.getElementById('acctTrigger').focus(); true");
-  await keysFocused(" ");
+  await press(" ");
   await waitFor(open("acctMenu"), 5000);
+  check("Space opens the account dropdown", await evaluate(open("acctMenu")), "");
   const firstRows = JSON.parse(await accountRows());
   const activeIndex = firstRows.findIndex(row => Number(row.id) === fixture.active_account.id);
   check("Account dropdown opens focused on the active account", await focused(`#acctMenu [data-id=\"${fixture.active_account.id}\"]`), JSON.stringify(firstRows));
@@ -108,42 +109,41 @@ export default async function focusRing(helpers) {
 
   await press("Escape");
   await evaluate("document.getElementById('acctTrigger').focus(); true");
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
   for (let number = 0; number < Math.max(1, activeIndex - 1); number++) await press("ArrowUp");
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor("!document.getElementById('acctMenu').classList.contains('open')", 5000);
   await waitFor(`STATE.account.id !== ${fixture.active_account.id}`, 5000);
   check("Picking a different account closes the dropdown and returns focus to its trigger", await focused("#acctTrigger") && await evaluate(`STATE.account.id !== ${fixture.active_account.id}`), await evaluate("JSON.stringify({id:STATE.account.id,focus:document.activeElement.id})"));
 
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
   await press("Escape");
   check("Escape closes the dropdown and returns focus to its trigger", await focused("#acctTrigger") && await evaluate("!document.getElementById('acctMenu').classList.contains('open')"), await evaluate("document.activeElement.id"));
 
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
   await press("Tab");
-  check("Tab closes the dropdown", await evaluate("!document.getElementById('acctMenu').classList.contains('open')"), await evaluate("document.activeElement.id || document.activeElement.className"));
+  check("Tab closes the dropdown and moves on to the menu bar", await evaluate("!document.getElementById('acctMenu').classList.contains('open') && !!document.activeElement.closest('#menuBar')"), await evaluate("document.activeElement.id || document.activeElement.className"));
   await evaluate("document.getElementById('acctTrigger').focus(); true");
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
-  // ui_drive cannot press Shift+Tab, so move focus out by script instead;
-  // the same focus-leaves-the-dropdown handler closes it either way.
-  await evaluate("document.getElementById('acctTrigger').focus(); true");
-  check("Focus moving back to the trigger closes the dropdown", await evaluate("!document.getElementById('acctMenu').classList.contains('open')"), await evaluate("document.activeElement.id || document.activeElement.className"));
+  await press("Shift+Tab");
+  check("Shift+Tab closes the dropdown and returns focus to its trigger", await focused("#acctTrigger") && await evaluate("!document.getElementById('acctMenu').classList.contains('open')"), await evaluate("document.activeElement.id || document.activeElement.className"));
 
   await evaluate("document.getElementById('acctTrigger').focus(); true");
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
   for (let number = 0; number < fixture.accounts.length + 1; number++) await press("ArrowDown");
-  await keysFocused(" ");
+  // Space here, Enter for the account pick above: both keys pick a row.
+  await press(" ");
   await waitFor(open("accountsModalScrim"), 5000);
   check("Manage accounts closes the dropdown and focuses the first Accounts row", await evaluate("!document.getElementById('acctMenu').classList.contains('open') && document.activeElement === document.querySelector('#accountsList .acct-menu-item')"), await evaluate("document.activeElement.textContent.trim()"));
   await click("#accountsCloseBtn");
 
   await evaluate("document.getElementById('acctTrigger').focus(); true");
-  await keysFocused(" ");
+  await press("Enter");
   await waitFor(open("acctMenu"), 5000);
   await evaluate("document.body.dispatchEvent(new MouseEvent('mousedown', {bubbles:true})); true");
   check("Mouse down outside closes the dropdown", await evaluate("!document.getElementById('acctMenu').classList.contains('open')"), "");
@@ -151,9 +151,9 @@ export default async function focusRing(helpers) {
   for (const theme of ["dark", "light"]) {
     await setTheme(theme);
     await evaluate("document.getElementById('acctTrigger').focus(); true");
-    await keysFocused(" ");
+    await press("Enter");
     await waitFor(open("acctMenu"), 5000);
-    // The menu was opened with Space, so the page is already in keyboard
+    // The menu was opened from the keyboard, so the page is already in keyboard
     // mode; a Tab press here would close the dropdown.
     const row = await accentRing("#acctMenu .acct-menu-item", false);
     check(`${theme}: keyboard-focused account row shows the accent ring`, hasAccentRing(row), JSON.stringify(row));

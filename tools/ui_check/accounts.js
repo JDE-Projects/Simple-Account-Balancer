@@ -1,6 +1,6 @@
 // ui_drive Accounts scenario: the one-view manager, switcher, Autopays, and Export.
 export default async function accounts(helpers) {
-  const { click, type, press, keysFocused, evaluate, waitFor, check, screenshot, fixture } = helpers;
+  const { click, type, press, evaluate, waitFor, check, screenshot, fixture } = helpers;
   const open = id => `document.getElementById('${id}').classList.contains('open')`;
   const listState = async () => JSON.parse(await evaluate("JSON.stringify([...document.querySelectorAll('#accountsList [data-id]')].map(row => ({id:Number(row.dataset.id),name:row.querySelector('.acct-row-name').textContent.trim(),marked:!!row.querySelector('.acct-menu-check'),selected:row.classList.contains('sel')})))"));
   const header = async () => JSON.parse(await evaluate("JSON.stringify({name:acctName.textContent,balance:balanceBig.textContent})"));
@@ -44,10 +44,8 @@ export default async function accounts(helpers) {
   // The list's order is the app's, so start on the row just above Credit Union.
   const rowsNow=await listState(); const creditAt=rowsNow.findIndex(r=>r.name==='Credit Union'); const above=rowsNow[creditAt-1];
   await click(`#accountsList [data-id="${above.id}"]`); await waitFor(`document.getElementById('am-name').value===${JSON.stringify(above.name)}`,5000);
-  // Space, not Enter: the driver's press('Enter') sends no key text, so the
-  // browser never treats it as a button press. Both keys pick a row for a person.
-  await press('ArrowDown'); await keysFocused(' '); await waitFor("document.getElementById('am-name').value==='Credit Union'",5000);
-  check('Accounts list keyboard Down then Space loads the next account, Credit Union',await evaluate("document.getElementById('accountsHeading').textContent==='Credit Union'"),'');
+  await press('ArrowDown'); await press('Enter'); await waitFor("document.getElementById('am-name').value==='Credit Union'",5000);
+  check('Accounts list keyboard Down then Enter loads the next account, Credit Union',await evaluate("document.getElementById('accountsHeading').textContent==='Credit Union'"),'');
   await click('#accountsDeleteBtn'); await waitFor(open('accountsDeletePop'),5000); await type('#am-delete-input','Wrong name'); check('Delete stays disabled for a wrong account name',await evaluate("document.getElementById('am-delete-confirm-btn').disabled"),''); await type('#am-delete-input','Credit Union'); check('Delete enables for the exact account name',await evaluate("!document.getElementById('am-delete-confirm-btn').disabled"),''); await click('#am-delete-confirm-btn'); await waitFor(`!${open('accountsDeletePop')}`,10000);
   const afterCredit=await listState(); check('Deleting Credit Union removes it and returns Accounts to nothing selected while Brokerage remains in the header',!afterCredit.some(r=>r.name==='Credit Union'||r.selected)&&(await header()).name==='Brokerage',JSON.stringify(afterCredit));
 
