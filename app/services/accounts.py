@@ -127,10 +127,18 @@ def create_account(api, name, starting_balance, starting_date):
         api._conn.commit()
         prefs_data = prefs.load_prefs()
         prefs_data["active_account_id"] = new_id
-        if not prefs.save_prefs(prefs_data):
+        pref_save_failed = not prefs.save_prefs(prefs_data)
+        if pref_save_failed:
             api._log("Could not save active account pref")
         api._log(f"Account {new_id} created")
-        return api.get_config()
+        result = api.get_config()
+        if pref_save_failed:
+            shown = result.get("account") or {}
+            if shown.get("id") == new_id:
+                result["warning"] = "Account created, but the settings file couldn't be saved."
+            else:
+                result["warning"] = "Account created, but couldn't switch to it. Pick it from the account list."
+        return result
     except Exception as e:
         api._log(f"create_account failed: {utils.describe_error(e)}")
         return {"ok": False, "error": "Couldn't create the account."}
@@ -146,6 +154,7 @@ def set_active_account(api, account_id):
         prefs_data["active_account_id"] = account["id"]
         if not prefs.save_prefs(prefs_data):
             api._log("Could not save active account pref")
+            return {"ok": False, "error": "Couldn't save the account choice."}
         api._log(f"Active account set to {account['id']}")
         return api.get_config()
     except Exception as e:
@@ -173,6 +182,7 @@ def delete_account(api, account_id):
         cur.execute("DELETE FROM accounts WHERE id=?", (account["id"],))
         api._conn.commit()
         prefs_data = prefs.load_prefs()
+        pref_save_failed = False
         if prefs_data.get("active_account_id") == account["id"]:
             remaining = cur.execute(
                 "SELECT id FROM accounts ORDER BY name COLLATE NOCASE LIMIT 1"
@@ -180,8 +190,12 @@ def delete_account(api, account_id):
             prefs_data["active_account_id"] = remaining["id"] if remaining else None
             if not prefs.save_prefs(prefs_data):
                 api._log("Could not save active account pref")
+                pref_save_failed = True
         api._log(f"Account {account['id']} deleted ({tx_count} transactions removed)")
-        return api.get_config()
+        result = api.get_config()
+        if pref_save_failed:
+            result["warning"] = "Account deleted, but the settings file couldn't be saved."
+        return result
     except Exception as e:
         api._log(f"delete_account failed: {utils.describe_error(e)}")
         return {"ok": False, "error": "Couldn't delete the account."}

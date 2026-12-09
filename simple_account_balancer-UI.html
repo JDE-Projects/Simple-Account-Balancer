@@ -2707,6 +2707,7 @@ async function createAccountsModalAccount(){
   applyConfig(r);
   await refreshForActiveAccount();
   await openAccountsEdit(STATE.account.id);
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 /* ---------- backup modal ---------- */
@@ -3006,6 +3007,7 @@ async function confirmDeleteAccount(){
   await refreshForActiveAccount();
   cancelDeleteAccountConfirm();
   setAccountsEmpty();
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 /* ---------- export modal ---------- */
@@ -3097,6 +3099,7 @@ async function createAccount(){
   applyConfig(r);
   showRegisterView();
   await Promise.all([loadRegister(), refreshCategories(), refreshPayees()]);
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 function showRegisterView(){
