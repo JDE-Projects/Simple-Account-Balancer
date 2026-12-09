@@ -2,6 +2,17 @@ Getting started:
 1. Launch Simple Account Balancer and enter your starting balance as of a date.
 2. Log each debit or credit the moment it happens. The header balance is always your real balance.
 3. Use the Compare tab with your bank's optional posted balance. Mark entries Found as you match them. Found marks are temporary and never change your register. If there is an unexplained difference, use the finder to help track it down.
+4. Open the Summary tab to see where your money went.
+
+Summary tab:
+- The Summary shows the account chosen at the top of the app. Pick Last month, Last 3 months, or Last 6 months. Periods are whole calendar months before the current one: in December, Last month is all of November. The current month and anything dated after today are left out.
+- Money in is every deposit in the period, Money out is every withdrawal, and Net is Money in minus Money out.
+- The ring chart shows Money out by category. The 6 largest categories get their own slice. The 7th onward share one grey "Other" slice; click Other in the list to see what is in it.
+- Hover a slice or list row for its amount and share. Click one to see that category for each of the last 6 full months, with a dashed line at its average.
+- The chart counts spending only. Refunds and returns are not subtracted from a category; they count in Money in.
+- Transactions with no category show as "Uncategorized", in grey. A deleted category whose transactions were not moved still counts, shown grey with "(removed)".
+- "Transfer" is an ordinary category. Money moved to another account counts as spending in the account it leaves and as Money in for the account it reaches. The app does not link the two sides.
+- Colors follow slice size, not the category, so a category's color can change between periods.
 
 Backups and restore:
 - The app backs up every account automatically when it opens and closes. Set the backup folder and how many to keep in File > Backup. No backup is taken while there are no accounts yet.
