@@ -1,6 +1,5 @@
-// Before running this scenario, start the native Open-dialog helper:
-// $w = Start-Process pwsh -ArgumentList '-NoProfile','-File','"<app repo>\tools\ui_check\pick_file.ps1"' -WindowStyle Hidden -PassThru
-// The helper enters the fixture's picked_backup.db into the Windows dialog.
+// ui_drive's shared file picker (the scenario's pick_file key) enters the
+// fixture's picked_backup.db into the Windows Open dialog.
 
 export default async function backupRestore(helpers) {
   const { click, evaluate, waitFor, check, screenshot, fixture } = helpers;
@@ -113,7 +112,7 @@ export default async function backupRestore(helpers) {
   await screenshot("restore-window-light");
   await evaluate("applyTheme('dark'); true");
 
-  // 9. Let pick_file.ps1 answer the real native Open dialog, then restore it.
+  // 9. Let ui_drive's file picker answer the real native Open dialog, then restore it.
   await click("#restore-file-btn");
   await waitFor("document.getElementById('rsScreenConfirm').style.display === 'block'", 30000);
   const pickedName = await evaluate("document.getElementById('restore-confirm-msg').textContent");

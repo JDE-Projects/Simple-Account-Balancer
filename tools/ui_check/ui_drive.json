@@ -31,6 +31,7 @@
     "backup-restore": {
       "script": "tools/ui_check/backup_restore.js",
       "fixture": "tools/ui_check/fixture_backup_restore.py",
+      "pick_file": "picked_backup.db",
       "timeout_s": 180
     },
     "autopay": {

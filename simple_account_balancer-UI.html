@@ -692,7 +692,8 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
     </span>
   </div>
 
-  <div class="acct-menu" id="acctMenu"></div>
+  <!-- tabindex -1: a scrolling list is otherwise a Tab stop of its own in Chromium -->
+  <div class="acct-menu" id="acctMenu" tabindex="-1"></div>
 
   <!-- first-run setup -->
   <div class="firstrun-wrap" id="firstrunWrap" style="display:none;">
@@ -2622,7 +2623,22 @@ document.addEventListener("mousedown", (e) => {
 $("acctTrigger").addEventListener("mousedown", (e) => {
   if (accountMenuOpen) e.preventDefault();
 });
+// Tab order treats the open dropdown as if it sat right after its button:
+// Shift+Tab goes back to the button, Tab goes on to the next control after it.
+function focusAfterAccountTrigger(){
+  const trigger = $("acctTrigger");
+  const next = [...document.querySelectorAll("a[href], button, input, select, textarea, [tabindex]")].find(el =>
+    (trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("acctMenu").contains(el) &&
+    el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+  (next || trigger).focus();
+}
 $("acctMenu").addEventListener("keydown", (e) => {
+  if (e.key === "Tab"){
+    e.preventDefault();
+    closeAccountMenu();
+    if (e.shiftKey) $("acctTrigger").focus(); else focusAfterAccountTrigger();
+    return;
+  }
   if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
   const rows = [...$("acctMenu").querySelectorAll(".acct-menu-item")];
   const index = rows.indexOf(document.activeElement);
