@@ -1024,6 +1024,17 @@ def test_retention_always_keeps_ten_newest():
     assert sab.select_kept(backups, now) == {name for name, _ in backups[:10]}
 
 
+def test_retention_same_second_keeps_newest_by_name(tmp_path):
+    """Backups made in the same second differ only in the microsecond part
+    of their names; the newest by name are the ones kept."""
+    when = datetime.datetime(2026, 1, 1, 9, 30, 15)
+    names = [_retention_name(when, sequence) for sequence in range(12)]
+    for name in names:
+        _touch(tmp_path, name)
+    assert _prune_backups(str(tmp_path), datetime.datetime(2026, 5, 20).astimezone()) == []
+    assert _list_backup_files(str(tmp_path), prerestore=False) == names[2:]
+
+
 def test_retention_caps_at_100():
     now = datetime.datetime(2026, 5, 20, 12, tzinfo=datetime.timezone.utc)
     recent = [(_retention_name(now - datetime.timedelta(days=index % 7, minutes=index), index),
