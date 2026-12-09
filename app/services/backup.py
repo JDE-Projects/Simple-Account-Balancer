@@ -92,7 +92,8 @@ def select_kept(backups: list[tuple[str, str]], now: datetime.datetime) -> set[s
         if created.tzinfo is None:
             created = created.replace(tzinfo=now.tzinfo)
         parsed.append((name, created))
-    parsed.sort(key=lambda item: item[1], reverse=True)
+    # Timestamps are to the second; the name's microsecond part breaks ties.
+    parsed.sort(key=lambda item: (item[1], item[0]), reverse=True)
     kept, daily = set(), set()
     for name, created in parsed:
         local_date = created.astimezone(now.tzinfo).date()
