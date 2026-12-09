@@ -15,13 +15,13 @@ Summary tab:
 - Colors follow slice size, not the category, so a category's color can change between periods.
 
 Backups and restore:
-- The app backs up every account automatically when it opens and closes. Set the backup folder and how many to keep in File > Backup. No backup is taken while there are no accounts yet.
-- Save backup... in File > Backup writes a copy of your data to any place you pick, such as a USB drive.
-- File > Restore lists the automatic backups. Restore from a file... in that window takes a backup .db file from anywhere. The app takes a safety backup of your current data first.
+- The app backs up every account automatically when it opens and closes, in the backups folder next to the app. It keeps every backup from the last week, one a day going back about a month, and always at least the 10 newest. Copies taken just before a restore are kept separately, with the 3 newest retained. No backup is taken while there are no accounts yet.
+- File > Backup & Restore has Backup and Restore tabs. Save a backup... on the Backup tab writes a copy of your data to any place you pick, such as a USB drive, and shows when and where the last copy was saved.
+- The Restore tab lists automatic backups. Choose a saved file... opens any backup .db file. The app takes a safety backup of your current data first.
 - A backup made by a newer version of the app is refused. Update the app first, then restore it.
-- Backups hold your data only. App settings, such as the backup folder and window position, stay with each computer.
+- Backups hold your data only. App settings, such as window position, stay with each computer.
 
 Moving to a new computer or reinstalling:
-1. On the old computer, use Save backup... in File > Backup.
+1. On the old computer, open File > Backup & Restore, choose the Backup tab, and use Save a backup....
 2. Install the app on the new computer and open it.
 3. On the first-launch screen, choose Restore from a backup... and pick the saved file. A backup with no accounts in it is refused.

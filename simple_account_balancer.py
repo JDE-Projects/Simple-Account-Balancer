@@ -9,8 +9,8 @@ Features: a multi-account register with add/edit/delete and a rolling
 balance that recalculates for out-of-order entry, an on-demand Compare view
 with a discrepancy finder, CSV export, an autopay catalog of recurring rules
 that posts real transactions at launch, and SQLite storage with rolling
-backups (relocatable backup folder, in-app restore with a pre-restore
-safety copy) plus a schema version guard against databases written by a
+backups (kept by age in the backups folder next to the app, in-app restore
+with a pre-restore safety copy) plus a schema version guard against databases written by a
 newer build.
 """
 import ctypes
@@ -359,23 +359,16 @@ def main():
     # failure here can never block shutdown.
     try:
         if os.path.exists(db_path) and startup.exit_backup_needed(api, db_path):
-            ok, used_fallback, actual_dir, prune_failed, cleanup_failed = (
-                backup._run_backup_with_fallback(db_path)
-            )
-            folder_kind = "the fallback folder" if used_fallback else "the backup folder"
+            ok, actual_dir, prune_failed, cleanup_failed = backup._run_automatic_backup(db_path)
             if ok:
-                api._log(f"Exit backup created in {folder_kind}")
+                api._log("Exit backup created in the backup folder")
             else:
-                api._log(f"Exit backup failed, tried {folder_kind}")
+                api._log("Exit backup failed, tried the backup folder")
             backup._log_cleanup_failures(api, "Exit", cleanup_failed)
-            # Failure wins over the fallback notice: a fallback that then
-            # failed to write must not report that the backup was saved.
             if not ok:
                 platform_win._show_backup_failed_notice(actual_dir)
-            elif used_fallback:
-                platform_win._show_backup_fallback_notice(actual_dir)
             if ok and prune_failed:
-                api._log(f"Exit prune couldn't delete {len(prune_failed)} file(s) in {folder_kind}")
+                api._log(f"Exit prune couldn't delete {len(prune_failed)} file(s) in the backup folder")
                 platform_win._show_prune_failed_notice(len(prune_failed), actual_dir)
     except Exception:
         pass

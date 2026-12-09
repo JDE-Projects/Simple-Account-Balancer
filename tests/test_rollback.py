@@ -4,13 +4,12 @@ import threading
 
 from app import db, paths
 import app.api as sab
-from app.services import backup
 
 
 def _make_api(tmp_path, monkeypatch):
     backups = tmp_path / "backups"
     backups.mkdir()
-    monkeypatch.setattr(backup, "effective_backup_dir", lambda: (str(backups), False))
+    monkeypatch.setattr(paths, "app_dir", lambda: str(tmp_path))
     # Keep pref writes from account changes inside tmp_path, not the repo.
     monkeypatch.setattr(paths, "app_dir", lambda: str(tmp_path))
     db_path = str(tmp_path / "live.db")
@@ -327,8 +326,8 @@ def test_every_decorated_bridge_method_keeps_its_happy_path_return_shape(tmp_pat
 # must carry @_database_call so it runs under the lock.
 _NO_DATABASE_METHODS = {
     "set_window", "set_db_path", "export_csv", "copy_export", "save_backup_copy", "save_theme", "save_startup_check",
-    "choose_backup_folder", "choose_restore_file", "reset_backup_folder", "set_backup_keep",
-    "list_backups", "open_url", "open_readme", "check_update", "close_app", "set_debug", "log",
+    "choose_restore_file",
+    "list_backups", "get_backups_summary", "open_url", "open_readme", "check_update", "close_app", "set_debug", "log",
 }
 
 

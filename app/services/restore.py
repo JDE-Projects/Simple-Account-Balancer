@@ -274,12 +274,12 @@ def _make_rollback_copy(conn: sqlite3.Connection, db_dir: str) -> tuple:
 
 def _validate_backup_filename(api, filename):
     """Only a bare basename matching our own naming pattern, that
-        actually exists in the effective backup folder, is accepted. Guards
+        actually exists in the app's backup folder, is accepted. Guards
         against path traversal and against opening arbitrary files."""
     name = os.path.basename(str(filename or ""))
     if not name or name != filename or not backup._is_backup_filename(name):
         return None, "That doesn't look like one of this app's backup files."
-    backups_dir, _ = backup.effective_backup_dir()
+    backups_dir = backup.backups_dir()
     full_path = os.path.join(backups_dir, name)
     if not os.path.isfile(full_path):
         return None, "That backup file no longer exists."
@@ -458,7 +458,7 @@ def _restore_from_path(api, full_path, fingerprint):
             api._log("restore_backup refused because the backup changed since preview")
             return {"ok": False, "error": message}
         db_path = api._db_path
-        backups_dir, _ = backup.effective_backup_dir()
+        backups_dir = backup.backups_dir()
         db_dir = os.path.dirname(os.path.abspath(db_path))
         staged_path, err, detail = _stage_backup(full_path, db_dir)
         if err:

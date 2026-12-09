@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from app import config, db
+from app import config, db, prefs
 from app.api import Api
 from app.services import backup
 from app.startup import StartupResult, exit_backup_needed, prepare_database
@@ -149,11 +149,48 @@ def test_missing_database_is_not_created_and_startup_continues(tmp_path):
     assert not missing.exists()
 
 
+def test_migration_runs_before_launch_backup(tmp_path):
+    old_folder = tmp_path / "old"
+    old_folder.mkdir()
+    old_backup = old_folder / "balancer_20240101_000000.db"
+    old_backup.write_bytes(b"old backup")
+    assert prefs.save_prefs({"backup_folder": str(old_folder)}) is True
+    live = tmp_path / config.DB_FILENAME
+    conn = db.open_db(str(live))
+    _add_account(conn)
+    conn.close()
+
+    assert prepare_database(Api("test"), str(live)).outcome == "continue"
+
+    destination = tmp_path / config.BACKUP_DIRNAME
+    assert (destination / old_backup.name).read_bytes() == b"old backup"
+    assert len(list(destination.iterdir())) == 2
+    assert {path.name: path.read_bytes() for path in old_folder.iterdir()} == {old_backup.name: b"old backup"}
+
+
+def test_damaged_database_lists_old_folder_while_setting_remains(tmp_path, monkeypatch):
+    old_folder = tmp_path / "old"
+    old_folder.mkdir()
+    (old_folder / "balancer_20240101_000000.db").write_bytes(b"backup")
+    assert prefs.save_prefs({"backup_folder": str(old_folder)}) is True
+    live = tmp_path / config.DB_FILENAME
+    live.write_bytes(b"damaged")
+    monkeypatch.setattr(
+        backup.shutil, "copyfile", lambda *_: (_ for _ in ()).throw(OSError("copy failed"))
+    )
+
+    result = prepare_database(Api("test"), str(live))
+
+    assert result.outcome == "damaged"
+    assert result.folders == [str(tmp_path / config.BACKUP_DIRNAME), str(old_folder)]
+    assert prefs.load_prefs()["backup_folder"] == str(old_folder)
+
+
 def test_backup_failure_blocks_upgrade_without_changing_live_database(tmp_path, monkeypatch):
     live = tmp_path / config.DB_FILENAME
     _make_version_two_database(live)
     before = live.read_bytes()
-    monkeypatch.setattr(backup, "_run_backup_with_fallback", lambda *args, **kwargs: (False, False, "x", [], []))
+    monkeypatch.setattr(backup, "_run_automatic_backup", lambda *args, **kwargs: (False, "x", [], []))
 
     result = prepare_database(Api("test"), str(live))
 
@@ -168,7 +205,7 @@ def test_backup_failure_at_current_version_continues_with_existing_notice(tmp_pa
     _add_account(conn)
     conn.close()
     api = Api("test")
-    monkeypatch.setattr(backup, "_run_backup_with_fallback", lambda *args, **kwargs: (False, False, "x", [], []))
+    monkeypatch.setattr(backup, "_run_automatic_backup", lambda *args, **kwargs: (False, "x", [], []))
 
     assert prepare_database(api, str(live)).outcome == "continue"
     assert api._backup_notice == "Today's backup couldn't be saved. Tried to write it to x."
@@ -184,8 +221,8 @@ def test_launch_logs_leftover_cleanup_failures_without_a_notice(tmp_path, monkey
     monkeypatch.setattr(api, "_log", logged.append)
     monkeypatch.setattr(
         backup,
-        "_run_backup_with_fallback",
-        lambda *args, **kwargs: (True, False, "x", [], ["a.db-journal: PermissionError"]),
+        "_run_automatic_backup",
+        lambda *args, **kwargs: (True, "x", [], ["a.db-journal: PermissionError"]),
     )
 
     assert prepare_database(api, str(live)).outcome == "continue"

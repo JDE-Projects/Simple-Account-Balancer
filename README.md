@@ -43,8 +43,8 @@ If you enjoyed this project and would like to buy me a coffee, check out my [Ko-
   and Last year. Column names are on line 1, and the file name carries the
   account, range, and export date. **Copy to clipboard** in the same window
   copies those rows instead, ready to paste into Google Sheets or Excel.
-- Automatic rolling backups on launch and exit; backups live next to the
-  app by default, or in any folder you choose.
+- Automatic backups on launch and exit, kept in the backups folder next to
+  the app.
 - Save a backup copy anywhere you pick, such as a USB drive, and restore it
   later, including on a new computer straight from the first-launch screen.
 - Local only - your data never leaves the machine.
@@ -162,26 +162,29 @@ pipeline from this repo. You can also check the file against the published
 - The Summary only reads your data. It never changes the register.
 
 ### Backups and restore
-- The app backs up every account automatically when it opens and closes,
-  keeping the newest few (set the count and the folder in
-  **File > Backup**). No backup is taken while there are no accounts yet.
-- **Save backup...** in **File > Backup** writes a copy of all your data to
-  any place you pick, such as a USB drive or a cloud folder.
-- **File > Restore** lists the automatic backups. **Restore from a
-  file...** in that window takes a backup `.db` file from
-  anywhere. Before replacing anything, the app checks the file, shows how
-  its accounts compare with yours, and saves a safety backup of your current
-  data.
+- The app backs up every account automatically when it opens and closes, in
+  the backups folder next to the app. It keeps every backup from the last
+  week, one a day going back about a month, and always at least the 10 newest.
+  Copies taken just before a restore are kept separately, with the 3 newest
+  retained. No backup is taken while there are no accounts yet.
+- **File > Backup & Restore** has Backup and Restore tabs. **Save a backup...**
+  on the Backup tab writes a copy of all your data anywhere you pick, such as
+  a USB drive or cloud folder, and shows when and where the last copy was
+  saved.
+- The Restore tab lists automatic backups. **Choose a saved file...** opens
+  any backup `.db` file. Before replacing anything, the app checks the file,
+  shows how its accounts compare with yours, and saves a safety backup of your
+  current data.
 - A backup made by an older version is brought up to date as it is
   restored. A backup made by a newer version is refused: update the app
   first, then restore it.
-- Backups hold your accounts and transactions only. App settings, such as
-  the backup folder and the window size and position, stay with each
-  computer.
+- Backups hold your accounts and transactions only. App settings, such as the
+  window size and position, stay with each computer.
 
 ### Moving to a new computer or reinstalling
-1. On the old computer, open **File > Backup** and use **Save backup...** to
-   save a copy somewhere you can reach from the new one.
+1. On the old computer, open **File > Backup & Restore**, choose the Backup tab,
+   and use **Save a backup...** to save a copy somewhere you can reach from
+   the new one.
 2. Install the app on the new computer and open it.
 3. On the first-launch screen, choose **Restore from a backup...** and pick
    the saved file. A backup with no accounts in it is refused here, since

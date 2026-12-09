@@ -50,24 +50,9 @@ def _is_backup_filename(name: str) -> bool:
 
 
 
-def effective_backup_dir() -> tuple:
-    """Where backups are read from and written to right now: the custom
-    backup_folder pref if one is set (replacing the default, not adding to
-    it), else the default backups/ folder next to the app. Returns
-    (path, is_custom). Module-level, no Api state, so main() can call it
-    before any window exists."""
-    custom = prefs.load_prefs().get("backup_folder")
-    if custom:
-        return custom, True
-    return os.path.join(paths.app_dir(), config.BACKUP_DIRNAME), False
-
-
-def _clamp_backup_keep(value) -> int:
-    try:
-        n = int(value)
-    except (TypeError, ValueError):
-        return config.BACKUP_KEEP
-    return max(config.BACKUP_KEEP_MIN, min(config.BACKUP_KEEP_MAX, n))
+def backups_dir() -> str:
+    """Return the one folder used for this app's automatic backups."""
+    return os.path.join(paths.app_dir(), config.BACKUP_DIRNAME)
 
 
 def _list_backup_files(backups_dir: str, prerestore: bool) -> list:
@@ -99,8 +84,54 @@ def _prune_pool(backups_dir: str, keep: int, prerestore: bool) -> list:
     return failed
 
 
-def _prune_backups(backups_dir: str, keep: int) -> list:
-    return _prune_pool(backups_dir, keep, prerestore=False)
+def select_kept(backups: list[tuple[str, str]], now: datetime.datetime) -> set[str]:
+    """Return regular backup names retained by the calendar-age policy."""
+    parsed = []
+    for name, timestamp in backups:
+        created = datetime.datetime.fromisoformat(timestamp)
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=now.tzinfo)
+        parsed.append((name, created))
+    parsed.sort(key=lambda item: item[1], reverse=True)
+    kept, daily = set(), set()
+    for name, created in parsed:
+        local_date = created.astimezone(now.tzinfo).date()
+        age_days = (now.date() - local_date).days
+        if age_days < 7:
+            kept.add(name)
+        elif age_days < 30 and local_date not in daily:
+            kept.add(name)
+            daily.add(local_date)
+    kept.update(name for name, _ in parsed[:10])
+    if len(kept) > 100:
+        daily_names = {
+            name for name, created in parsed
+            if 7 <= (now.date() - created.astimezone(now.tzinfo).date()).days < 30 and name in kept
+        }
+        for name, _ in reversed(parsed):
+            if len(kept) <= 100:
+                break
+            if name in kept and name not in daily_names:
+                kept.remove(name)
+    return kept
+
+
+def _prune_backups(backups_dir: str, now: datetime.datetime | None = None) -> list:
+    """Prune regular backups by age while reporting files that could not be deleted."""
+    files = _list_backup_files(backups_dir, prerestore=False)
+    now = now or datetime.datetime.now().astimezone()
+    kept = select_kept(
+        [(name, _parse_backup_timestamp(name, os.path.join(backups_dir, name))) for name in files], now
+    )
+    failed = []
+    for name in files:
+        if name in kept:
+            continue
+        try:
+            os.remove(os.path.join(backups_dir, name))
+        except Exception:
+            failed.append(name)
+    return failed
 
 
 def _prune_prerestore_backups(backups_dir: str, keep: int = config.PRERESTORE_KEEP) -> list:
@@ -241,8 +272,10 @@ def _copy_backup_snapshot(api, snapshot_path: str, dest: str):
 def save_backup_copy(api):
     """Save a validated copy of the live database through a native dialog."""
     try:
+        last_folder = prefs.load_prefs().get("last_backup_folder")
         documents_dir = os.path.join(os.path.expanduser("~"), "Documents")
-        start_dir = documents_dir if os.path.isdir(documents_dir) else paths.app_dir()
+        start_dir = (last_folder if isinstance(last_folder, str) and os.path.isdir(last_folder)
+                     else documents_dir if os.path.isdir(documents_dir) else paths.app_dir())
         selected = api._window.create_file_dialog(
             webview.FileDialog.SAVE,
             directory=start_dir,
@@ -269,7 +302,19 @@ def save_backup_copy(api):
         snapshot = api._snapshot_for_backup_copy()
         if not snapshot["ok"]:
             return snapshot
-        return _copy_backup_snapshot(api, snapshot["snapshot"], dest)
+        result = _copy_backup_snapshot(api, snapshot["snapshot"], dest)
+        if result.get("ok"):
+            saved_copy = {
+                "path": os.path.abspath(result["path"]),
+                "created_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+            }
+            saved = prefs.load_prefs()
+            saved["last_manual_backup"] = saved_copy
+            saved["last_backup_folder"] = os.path.dirname(saved_copy["path"])
+            if not prefs.save_prefs(saved):
+                result["warning"] = "Your backup was saved, but the app couldn't record where it was saved."
+                api._log("Manual backup location could not be saved")
+        return result
     except Exception as e:
         api._log(f"save_backup_copy failed: {type(e).__name__}")
         return {"ok": False, "error": "Couldn't save the backup."}
@@ -278,11 +323,10 @@ def save_backup_copy(api):
 def _make_backup(
     db_path: str,
     backups_dir: str,
-    keep: int = config.BACKUP_KEEP,
     source_conn: sqlite3.Connection | None = None,
 ) -> tuple:
     """Stage and validate a regular database backup before publishing it,
-    then keep only the newest `keep` regular backups. Pre-restore safety
+    then prune regular backups with the calendar-age rule. Pre-restore safety
     backups are a separate pool; see _make_prerestore_backup. Returns
     (success, filenames the prune couldn't delete, leftover candidate files
     that couldn't be removed)."""
@@ -335,7 +379,7 @@ def _make_backup(
         except Exception:
             db._remove_db_artifacts(candidate_path)
             return False, [], cleanup_failed
-    return True, _prune_backups(backups_dir, keep), cleanup_failed
+    return True, _prune_backups(backups_dir), cleanup_failed
 
 def _make_prerestore_backup(
     db_path: str, backups_dir: str, source_conn: sqlite3.Connection | None = None
@@ -397,102 +441,33 @@ def _parse_backup_timestamp(filename: str, full_path: str) -> str:
         return datetime.datetime.min.isoformat(timespec="seconds")
 
 
-def _run_backup_with_fallback(
+def _run_automatic_backup(
     db_path: str, source_conn: sqlite3.Connection | None = None
 ) -> tuple:
-    """Take a backup in the effective backup folder. If a custom folder is
-    configured but is missing or unwritable right now, fall back to the
-    default local folder for just this backup; the pref is left alone since
-    the folder (e.g. a NAS) may only be temporarily offline. Never raises.
-    Returns (success, used_fallback, actual_dir, filenames the prune
+    """Take a launch or exit backup in the app-local backup folder. Never raises.
+    Returns (success, actual_dir, filenames the prune
     couldn't delete, leftover candidate files that couldn't be removed)."""
-    default_dir = os.path.join(paths.app_dir(), config.BACKUP_DIRNAME)
+    default_dir = backups_dir()
     try:
-        prefs_data = prefs.load_prefs()
-        keep = _clamp_backup_keep(prefs_data.get("backup_keep"))
-        target_dir, is_custom = effective_backup_dir()
-        used_fallback = False
-        if is_custom and not (os.path.isdir(target_dir) and utils._writable_check(target_dir)):
-            target_dir = default_dir
-            used_fallback = True
-        ok, prune_failed, cleanup_failed = _make_backup(
-            db_path, target_dir, keep, source_conn=source_conn
-        )
-        return ok, used_fallback, target_dir, prune_failed, cleanup_failed
+        ok, prune_failed, cleanup_failed = _make_backup(db_path, default_dir, source_conn=source_conn)
+        return ok, default_dir, prune_failed, cleanup_failed
     except Exception:
-        return False, False, default_dir, [], []
-
-
-def choose_backup_folder(api):
-    """Move the backup location to a folder the user picks. Existing
-        backup files are never moved; new backups just start landing there."""
-    try:
-        result = api._window.create_file_dialog(webview.FileDialog.FOLDER)
-        if not result:
-            return {"ok": True, "cancelled": True}
-        folder = result[0] if isinstance(result, (list, tuple)) else result
-        if not folder:
-            return {"ok": True, "cancelled": True}
-        if not utils._writable_check(folder):
-            return {"ok": False, "error": "That folder isn't writable. Choose a different one."}
-        prefs_data = prefs.load_prefs()
-        prefs_data["backup_folder"] = folder
-        if not prefs.save_prefs(prefs_data):
-            api._log("Could not save backup folder pref")
-            return {"ok": False, "error": "Couldn't save the backup folder setting."}
-        api._log("Backup folder moved to a custom folder")
-        return {"ok": True, "backup_folder": folder, "backup_folder_is_custom": True}
-    except Exception as e:
-        api._log(f"choose_backup_folder failed: {utils.describe_error(e)}")
-        return {"ok": False, "error": "Couldn't set the backup folder."}
-
-
-def reset_backup_folder(api):
-    """Reset the backup location back to the default folder next to the app."""
-    try:
-        prefs_data = prefs.load_prefs()
-        prefs_data.pop("backup_folder", None)
-        if not prefs.save_prefs(prefs_data):
-            api._log("Could not save backup folder pref on reset")
-            return {"ok": False, "error": "Couldn't reset the backup folder."}
-        api._log("Backup folder reset to default")
-        default_dir, _ = effective_backup_dir()
-        return {"ok": True, "backup_folder": default_dir, "backup_folder_is_custom": False}
-    except Exception as e:
-        api._log(f"reset_backup_folder failed: {utils.describe_error(e)}")
-        return {"ok": False, "error": "Couldn't reset the backup folder."}
-
-
-def set_backup_keep(api, n):
-    """Set how many regular backups to keep, clamped to 1..50. Pre-restore
-        safety backups are pruned separately and never count against this."""
-    try:
-        keep = _clamp_backup_keep(n)
-        prefs_data = prefs.load_prefs()
-        prefs_data["backup_keep"] = keep
-        if not prefs.save_prefs(prefs_data):
-            api._log("Could not save backup count pref")
-            return {"ok": False, "error": "Couldn't save the backup count."}
-        api._log(f"Backup keep count set to {keep}")
-        return {"ok": True, "backup_keep": keep}
-    except Exception as e:
-        api._log(f"set_backup_keep failed: {utils.describe_error(e)}")
-        return {"ok": False, "error": "Couldn't save the backup count."}
+        return False, default_dir, [], []
 
 
 def list_backups(api):
-    """List backups in the effective backup folder, newest first."""
+    """List backups in the app-local backup folder, newest first."""
     try:
-        backups_dir, _ = effective_backup_dir()
+        backup_folder = backups_dir()
         try:
-            names = os.listdir(backups_dir)
+            names = os.listdir(backup_folder)
         except Exception:
             names = []
         items = []
         for name in names:
             if not _is_backup_filename(name):
                 continue
-            full_path = os.path.join(backups_dir, name)
+            full_path = os.path.join(backup_folder, name)
             items.append({
                 "filename": name,
                 "timestamp": _parse_backup_timestamp(name, full_path),
@@ -504,3 +479,61 @@ def list_backups(api):
     except Exception as e:
         api._log(f"list_backups failed: {utils.describe_error(e)}")
         return {"ok": False, "error": "Couldn't list backups."}
+
+
+def migrate_backup_folder(api) -> None:
+    """Copy old custom-folder backups once, without changing their originals."""
+    saved = prefs.load_prefs()
+    old_folder = saved.get("backup_folder")
+    if not isinstance(old_folder, str) or not old_folder:
+        return
+    destination = backups_dir()
+
+    def remove_setting():
+        saved.pop("backup_folder", None)
+        if not prefs.save_prefs(saved):
+            api._log("Could not remove old backup folder setting")
+            api._add_backup_notice("Couldn't save the backup-folder migration setting. The app will try again next time it opens.")
+            return False
+        return True
+
+    if os.path.normcase(os.path.abspath(old_folder)) == os.path.normcase(os.path.abspath(destination)):
+        remove_setting()
+        return
+    if not os.path.isdir(old_folder):
+        if remove_setting():
+            api._backup_migration_notice = {"kind": "missing", "count": 0, "folder": old_folder}
+        return
+    copied, temporary = 0, []
+    try:
+        os.makedirs(destination, exist_ok=True)
+        for name in os.listdir(old_folder):
+            if not _is_backup_filename(name) or os.path.exists(os.path.join(destination, name)):
+                continue
+            source = os.path.join(old_folder, name)
+            if not os.path.isfile(source):
+                continue
+            temp = os.path.join(destination, f".{name}.{uuid.uuid4().hex}.tmp")
+            temporary.append(temp)
+            shutil.copyfile(source, temp)
+            os.replace(temp, os.path.join(destination, name))
+            temporary.remove(temp)
+            copied += 1
+    except Exception as error:
+        for temp in temporary:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+        api._log(f"Backup-folder migration failed: {utils.describe_error(error)}")
+        api._add_backup_notice(
+            f"Couldn't copy your backups from {old_folder} to the app's backups folder. "
+            "The app will try again next time it opens."
+        )
+        return
+    if not remove_setting():
+        return
+    # The window words the notice; the backend only reports what happened.
+    api._backup_migration_notice = {
+        "kind": "copied" if copied else "empty", "count": copied, "folder": old_folder,
+    }

@@ -11,8 +11,8 @@ from app.utils import describe_error
 
 # ---------------------------------------------------------------------------
 # Preferences: a small local file next to the app, not stored in the db.
-# Module-level so main() can read it before any Api/window exists (needed for
-# the relocatable backup folder at startup).
+# Module-level so startup can read it before any Api/window exists (needed for
+# the one-time copy of backups from an old custom backup folder).
 #
 # One JSON file holds every persisted setting. Always read-merge-write through
 # load_prefs / save_prefs, never overwrite the file with a single key. Writes

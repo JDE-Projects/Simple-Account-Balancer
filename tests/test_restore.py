@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app import config, db
+from app import config, db, paths
 import app.api as sab
 from app.services import backup, restore
 
@@ -34,7 +34,7 @@ def _insert_account(conn, name):
 def _make_api(tmp_path, monkeypatch):
     backups = tmp_path / "backups"
     backups.mkdir()
-    monkeypatch.setattr(backup, "effective_backup_dir", lambda: (str(backups), False))
+    monkeypatch.setattr(paths, "app_dir", lambda: str(tmp_path))
     db_path = str(tmp_path / "live.db")
     api = sab.Api("test")
     api.set_conn(db.open_db(db_path))

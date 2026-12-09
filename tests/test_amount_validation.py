@@ -4,8 +4,7 @@ input with the shared error text, and must write nothing when it does.
 import pytest
 
 import app.api as sab
-from app import db
-from app.services import backup
+from app import db, paths
 
 INVALID = "Enter a valid amount, such as 12, 12.34, or $1,234.56."
 INVALID_NEG_OK = "Enter a valid amount, such as 12, 12.34, $1,234.56, or -40."
@@ -25,7 +24,7 @@ BAD_NEG_OK = [(raw, neg_ok) for raw, _, neg_ok in BAD_AMOUNTS]
 def _make_api(tmp_path, monkeypatch):
     backups = tmp_path / "backups"
     backups.mkdir()
-    monkeypatch.setattr(backup, "effective_backup_dir", lambda: (str(backups), False))
+    monkeypatch.setattr(paths, "app_dir", lambda: str(tmp_path))
     db_path = str(tmp_path / "live.db")
     api = sab.Api("test")
     api.set_conn(db.open_db(db_path))

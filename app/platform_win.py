@@ -386,17 +386,6 @@ def _show_write_error(folder: str):
         pass
 
 
-def _show_backup_fallback_notice(actual_dir: str):
-    msg = (
-        "The backup folder wasn't reachable, so the closing backup was saved "
-        f"to {actual_dir} instead."
-    )
-    try:
-        ctypes.windll.user32.MessageBoxW(0, msg, "Simple Account Balancer", 0x40)  # MB_ICONINFORMATION
-    except Exception:
-        pass
-
-
 def _show_prune_failed_notice(count: int, folder: str):
     msg = f"The closing backup was saved. {utils._prune_failed_message(count)}\n\nFolder: {folder}"
     try:
