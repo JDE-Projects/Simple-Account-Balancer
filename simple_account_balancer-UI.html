@@ -2707,6 +2707,7 @@ async function createAccountsModalAccount(){
   applyConfig(r);
   await refreshForActiveAccount();
   await openAccountsEdit(STATE.account.id);
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 /* ---------- backup modal ---------- */
@@ -3006,6 +3007,7 @@ async function confirmDeleteAccount(){
   await refreshForActiveAccount();
   cancelDeleteAccountConfirm();
   setAccountsEmpty();
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 /* ---------- export modal ---------- */
@@ -3041,13 +3043,13 @@ function openExportModal(){
 function closeExportModal(){
   $("exportModalScrim").classList.remove("open");
 }
-async function runExport(){
+async function runExportAction(send, buttonId, verb){
   const errEl = $("export-err");
   errEl.textContent = "";
   if (!api() || !STATE.account) return;
-  const btn = $("export-btn");
+  const btn = $(buttonId);
   btn.disabled = true;
-  const r = await api().export_csv(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
+  const r = await send();
   btn.disabled = false;
   if (!r || !r.ok){
     errEl.textContent = (r && r.error) || "Something went wrong.";
@@ -3058,27 +3060,12 @@ async function runExport(){
     return;
   }
   const note = $("export-note");
-  note.textContent = `Exported ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
+  note.textContent = `${verb} ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
   note.style.display = "block";
   setTimeout(closeExportModal, 1200);
 }
-async function runCopyExport(){
-  const errEl = $("export-err");
-  errEl.textContent = "";
-  if (!api() || !STATE.account) return;
-  const btn = $("export-copy-btn");
-  btn.disabled = true;
-  const r = await api().copy_export(STATE.account.id, exportRange.from, exportRange.to, exportRange.token);
-  btn.disabled = false;
-  if (!r || !r.ok){
-    errEl.textContent = (r && r.error) || "Something went wrong.";
-    return;
-  }
-  const note = $("export-note");
-  note.textContent = `Copied ${r.count} transaction${r.count === 1 ? "" : "s"}.`;
-  note.style.display = "block";
-  setTimeout(closeExportModal, 1200);
-}
+function runExport(){ return runExportAction(() => api().export_csv(STATE.account.id, exportRange.from, exportRange.to, exportRange.token), "export-btn", "Exported"); }
+function runCopyExport(){ return runExportAction(() => api().copy_export(STATE.account.id, exportRange.from, exportRange.to, exportRange.token), "export-copy-btn", "Copied"); }
 
 /* ---------- first run ---------- */
 async function createAccount(){
@@ -3097,6 +3084,7 @@ async function createAccount(){
   applyConfig(r);
   showRegisterView();
   await Promise.all([loadRegister(), refreshCategories(), refreshPayees()]);
+  if (r.warning) showErrorNotice(r.warning);
 }
 
 function showRegisterView(){

@@ -89,9 +89,10 @@ def build_setup_script(version: str) -> str:
     immediately with no pywebview, and every data path (the account, the
     register rows) is normally filled by a backend call. This calls the same
     functions boot() would once the config and register have loaded:
-    initRegisterUI(), showRegisterView(), renderHeader(), renderRegister(),
-    renderEstimateNotice(), each guarded so the script still works if a
-    function is renamed or removed.
+    initRegisterUI(), showRegisterView(), renderMenuBar(), renderHeader(),
+    renderRegister(), renderEstimateNotice(), each guarded so the script
+    still works if a function is renamed or removed. renderMenuBar() is
+    called instead of initMenuBar(), which would also start the update check.
     """
     account = dict(scene.ACCOUNT)
     account["current_balance_cents"] = scene.CURRENT_BALANCE_CENTS
@@ -104,11 +105,11 @@ def build_setup_script(version: str) -> str:
         "estimatedDueCount": scene.ESTIMATED_DUE_COUNT,
     }
     return (
-        f"STATE = {json.dumps(state)};"
+        f"Object.assign(STATE, {json.dumps(state)});"
         f"TX = {json.dumps(scene.TX)};"
-        f"document.getElementById('verLabel').textContent = 'v' + {json.dumps(version)};"
         "if (typeof initRegisterUI === 'function') initRegisterUI();"
         "if (typeof showRegisterView === 'function') showRegisterView();"
+        "if (typeof renderMenuBar === 'function') renderMenuBar();"
         "if (typeof renderHeader === 'function') renderHeader();"
         "if (typeof renderRegister === 'function') renderRegister();"
         "if (typeof renderEstimateNotice === 'function') renderEstimateNotice();"

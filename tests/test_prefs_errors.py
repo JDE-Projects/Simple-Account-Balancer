@@ -88,22 +88,44 @@ def test_create_account_succeeds_even_if_pref_write_fails(tmp_path, monkeypatch)
     monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
     result = api.create_account("Checking", "100.00", "2024-01-01")
     assert result["ok"] is True
+    assert result["warning"] == "Account created, but the settings file couldn't be saved."
     count = api._conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
     assert count == 1
 
 
-def test_set_active_account_succeeds_even_if_pref_write_fails(tmp_path, monkeypatch):
+def test_create_second_account_warns_it_was_not_switched_to(tmp_path, monkeypatch):
+    api = _make_api(tmp_path, monkeypatch)
+    first = api.create_account("Checking", "100.00", "2024-01-01")
+    first_id = first["account"]["id"]
+
+    monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
+    result = api.create_account("Savings", "50.00", "2024-01-01")
+    assert result["ok"] is True
+    assert result["account"]["id"] == first_id
+    assert result["warning"] == "Account created, but couldn't switch to it. Pick it from the account list."
+
+
+def test_create_account_has_no_warning_when_pref_write_succeeds(tmp_path, monkeypatch):
+    api = _make_api(tmp_path, monkeypatch)
+    result = api.create_account("Checking", "100.00", "2024-01-01")
+    assert result["ok"] is True
+    assert "warning" not in result
+
+
+def test_set_active_account_reports_error_when_pref_write_fails(tmp_path, monkeypatch):
     api = _make_api(tmp_path, monkeypatch)
     # Real save_prefs (redirected to tmp_path via app_dir) so the setup
     # accounts actually land in the .pref file before the failure is forced.
-    api.create_account("Checking", "100.00", "2024-01-01")
+    first = api.create_account("Checking", "100.00", "2024-01-01")
+    first_id = next(a["id"] for a in first["accounts"] if a["name"] == "Checking")
     second = api.create_account("Savings", "50.00", "2024-01-01")
     second_id = next(a["id"] for a in second["accounts"] if a["name"] == "Savings")
+    api.set_active_account(first_id)
 
     monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
     result = api.set_active_account(second_id)
-    assert result["ok"] is True
-    assert result["account"]["id"] == second_id
+    assert result == {"ok": False, "error": "Couldn't save the account choice."}
+    assert api.get_config()["account"]["id"] == first_id
 
 
 def test_delete_account_succeeds_even_if_pref_write_fails(tmp_path, monkeypatch):
@@ -117,5 +139,17 @@ def test_delete_account_succeeds_even_if_pref_write_fails(tmp_path, monkeypatch)
     monkeypatch.setattr(prefs, "save_prefs", lambda prefs: False)
     result = api.delete_account(second_id)
     assert result["ok"] is True
+    assert result["warning"] == "Account deleted, but the settings file couldn't be saved."
     remaining = api._conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
     assert remaining == 1
+
+
+def test_delete_account_has_no_warning_when_pref_write_succeeds(tmp_path, monkeypatch):
+    api = _make_api(tmp_path, monkeypatch)
+    api.create_account("Checking", "100.00", "2024-01-01")
+    second = api.create_account("Savings", "50.00", "2024-01-01")
+    second_id = next(a["id"] for a in second["accounts"] if a["name"] == "Savings")
+
+    result = api.delete_account(second_id)
+    assert result["ok"] is True
+    assert "warning" not in result
