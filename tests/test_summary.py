@@ -118,14 +118,14 @@ def test_monthly_figures_by_category(tmp_path):
         _close(api)
 
 
-def test_refund_reduces_its_category(tmp_path):
+def test_deposit_does_not_reduce_its_category(tmp_path):
     api = _api(tmp_path, categories=("Groceries",))
     try:
         _add(api, "2026-11-01", "Groceries", -10_000)
         _add(api, "2026-11-02", "Groceries", 2_000)
         result = _summary(api)
         entry = result["slices"][0]
-        assert (entry["amount_cents"], entry["refunds_cents"], result["money_in_cents"]) == (8_000, 2_000, 0)
+        assert (entry["amount_cents"], result["money_in_cents"], result["net_cents"]) == (10_000, 2_000, -8_000)
     finally:
         _close(api)
 
@@ -149,13 +149,14 @@ def test_blank_category_deposit_counts_as_money_in(tmp_path):
         _close(api)
 
 
-def test_refund_larger_than_spending_drops_category(tmp_path):
+def test_large_deposit_keeps_category(tmp_path):
     api = _api(tmp_path, categories=("Food",))
     try:
         _add(api, "2026-11-01", "Food", -3_000)
         _add(api, "2026-11-02", "Food", 5_000)
         result = _summary(api)
-        assert result["slices"] == [] and (result["money_in_cents"], result["net_cents"]) == (2_000, 2_000)
+        entry = result["slices"][0]
+        assert (entry["amount_cents"], result["money_in_cents"], result["net_cents"]) == (3_000, 5_000, 2_000)
     finally:
         _close(api)
 
@@ -232,6 +233,17 @@ def test_blank_category_is_uncategorized(tmp_path):
         _close(api)
 
 
+def test_blank_deposit_never_offsets_uncategorized(tmp_path):
+    api = _api(tmp_path)
+    try:
+        _add(api, "2026-11-01", "", -300)
+        _add(api, "2026-11-02", "", 200_000)
+        result = _summary(api)
+        assert result["slices"][0]["amount_cents"] == 300 and result["money_in_cents"] == 200_000
+    finally:
+        _close(api)
+
+
 def test_real_other_and_uncategorized_not_merged(tmp_path):
     names = ("Other", "Uncategorized", "A", "B", "C", "D", "E", "F", "G")
     api = _api(tmp_path, categories=names)
@@ -259,7 +271,7 @@ def test_other_slice_groups_seventh_onward(tmp_path):
         _close(api)
 
 
-def test_refund_inside_other_member(tmp_path):
+def test_deposit_inside_other_member_ignored(tmp_path):
     names = tuple(f"C{index}" for index in range(7))
     api = _api(tmp_path, categories=names)
     try:
@@ -267,7 +279,7 @@ def test_refund_inside_other_member(tmp_path):
             _add(api, "2026-11-01", name, -(700 - index * 100))
         _add(api, "2026-11-02", "C6", 50)
         member = _summary(api)["slices"][-1]["members"][0]
-        assert (member["amount_cents"], member["refunds_cents"]) == (50, 50)
+        assert member["amount_cents"] == 100
     finally:
         _close(api)
 
@@ -277,6 +289,7 @@ def test_category_totals_add_up_to_money_out(tmp_path):
     try:
         for name in ("A", "B", "C"):
             _add(api, "2026-11-01", name, -1)
+        _add(api, "2026-11-02", "A", 50)
         result = _summary(api)
         assert sum(entry["amount_cents"] for entry in result["slices"]) == result["money_out_cents"]
         assert sum(entry["percent_tenths"] for entry in result["slices"]) == 1000
@@ -305,70 +318,28 @@ def test_net_equals_deposits_minus_withdrawals(tmp_path):
         _close(api)
 
 
-def test_monthly_keeps_sign_when_refunds_beat_spending(tmp_path):
+def test_monthly_ignores_deposits(tmp_path):
     api = _api(tmp_path, categories=("A",))
     try:
         _add(api, "2026-11-01", "A", -100)
         _add(api, "2026-11-02", "A", 300)
         _add(api, "2026-10-01", "A", -600)
         entry = _summary(api, "last_6_months")["slices"][0]
-        assert entry["monthly_cents"][-2:] == [600, -200] and entry["monthly_average_cents"] == 67
+        assert entry["monthly_cents"][-2:] == [600, 100] and entry["monthly_average_cents"] == 117
     finally:
         _close(api)
 
 
-def test_refund_crossing_month_boundary_in_monthly(tmp_path):
-    api = _api(tmp_path, categories=("A",))
-    try:
-        _add(api, "2026-10-31", "A", -500)
-        _add(api, "2026-11-01", "A", 100)
-        entry = _summary(api, "last_6_months")["slices"][0]
-        assert entry["monthly_cents"][-2:] == [500, -100]
-    finally:
-        _close(api)
-
-
-def test_all_accounts_combines(tmp_path):
-    api = _api(tmp_path, accounts=2, categories=("A",))
-    try:
-        _add(api, "2026-11-01", "A", -100, 1)
-        _add(api, "2026-11-01", "A", -200, 2)
-        assert _summary(api, account_id="all")["money_out_cents"] == 300
-        assert _summary(api, account_id=1)["money_out_cents"] == 100
-    finally:
-        _close(api)
-
-
-def test_transfer_nets_out_in_all_accounts(tmp_path):
+def test_transfer_counts_per_account(tmp_path):
     api = _api(tmp_path, accounts=2, categories=("Transfer",))
     try:
         _add(api, "2026-11-01", "Transfer", -10_000, 1)
         _add(api, "2026-11-01", "Transfer", 10_000, 2)
-        assert _summary(api, account_id="all")["slices"] == []
-        assert _summary(api, account_id=1)["slices"][0]["name"] == "Transfer"
-        assert _summary(api, account_id=2)["money_in_cents"] == 10_000
-    finally:
-        _close(api)
-
-
-def test_transfer_halves_in_different_periods(tmp_path):
-    api = _api(tmp_path, accounts=2, categories=("Transfer",))
-    try:
-        _add(api, "2026-10-31", "Transfer", -10_000, 1)
-        _add(api, "2026-11-01", "Transfer", 10_000, 2)
-        assert _summary(api, account_id="all")["money_in_cents"] == 10_000
-        assert _summary(api, "last_3_months", "all")["slices"] == []
-    finally:
-        _close(api)
-
-
-def test_transfer_halves_with_different_categories(tmp_path):
-    api = _api(tmp_path, accounts=2, categories=("Transfer", "Savings"))
-    try:
-        _add(api, "2026-11-01", "Transfer", -100, 1)
-        _add(api, "2026-11-01", "Savings", 100, 2)
-        result = _summary(api, account_id="all")
-        assert result["slices"][0]["name"] == "Transfer" and result["money_in_cents"] == 100
+        account_one = _summary(api, account_id=1)
+        account_two = _summary(api, account_id=2)
+        assert account_one["slices"][0]["name"] == "Transfer" and account_one["slices"][0]["amount_cents"] == 10_000
+        assert account_one["money_in_cents"] == 0
+        assert account_two["slices"] == [] and account_two["money_in_cents"] == 10_000
     finally:
         _close(api)
 
@@ -380,12 +351,40 @@ def test_invalid_period_and_missing_account(tmp_path):
         assert _summary(api, account_id=99)["error"] == "No account exists yet."
     finally:
         _close(api)
-    empty = _api(tmp_path, accounts=0)
+
+
+def test_all_is_not_an_account(tmp_path):
+    api = _api(tmp_path)
     try:
-        empty._conn.execute("DELETE FROM accounts")
-        assert _summary(empty, account_id="all")["error"] == "No account exists yet."
+        assert _summary(api, account_id="all")["error"] == "No account exists yet."
     finally:
-        _close(empty)
+        _close(api)
+
+
+def test_deposit_only_category_has_no_entry(tmp_path):
+    api = _api(tmp_path, categories=("Paycheck",))
+    try:
+        _add(api, "2026-11-01", "Paycheck", 7_000)
+        result = _summary(api, "last_6_months")
+        assert result["slices"] == [] and result["money_in_cents"] == 7_000
+    finally:
+        _close(api)
+
+
+def test_payload_has_no_refund_fields(tmp_path):
+    names = tuple(f"C{index}" for index in range(7))
+    api = _api(tmp_path, categories=names)
+    try:
+        for index, name in enumerate(names):
+            _add(api, "2026-11-01", name, -(700 - index * 100))
+        _add(api, "2026-11-02", "C6", 50)
+        result = _summary(api)
+        entries = result["slices"] + result["slices"][-1]["members"]
+        forbidden = {"refunds_cents", "spent_cents", "deposits_cents"}
+        assert all(not forbidden.intersection(entry) for entry in entries)
+        assert not forbidden.intersection(result["slices"][-1])
+    finally:
+        _close(api)
 
 
 def test_api_method_returns_ok(tmp_path):

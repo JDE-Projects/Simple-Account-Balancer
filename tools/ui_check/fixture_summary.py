@@ -37,8 +37,10 @@ def build():
         day = _month_start(today, 6 - index).replace(day=10).isoformat()
         api.add_transaction(account_id, day, "Fresh Market", "Groceries", "", total, "withdraw")
         api.add_transaction(account_id, day, "Quick Fuel", "Gas", "", "40.00", "withdraw")
+    deposit_day = _month_start(today, 1).replace(day=12).isoformat()
+    api.add_transaction(account_id, deposit_day, "Fresh Market", "Groceries", "", "50.00", "deposit")
     conn.commit()
-    return conn, {"account_id": account_id}
+    return conn, {"account_id": account_id, "deposit_cents": 5000}
 
 
 if __name__ == "__main__":

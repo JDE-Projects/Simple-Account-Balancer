@@ -1,4 +1,4 @@
-"""Read-only spending summary operations."""
+"""Read-only per-account spending summary operations."""
 
 import datetime
 
@@ -33,29 +33,22 @@ def _member_payload(entry):
     return {
         name: entry[name]
         for name in (
-            "key", "name", "kind", "spent_cents", "refunds_cents", "amount_cents",
-            "percent_tenths", "monthly_cents", "monthly_average_cents",
+            "key", "name", "kind", "amount_cents", "percent_tenths", "monthly_cents",
+            "monthly_average_cents",
         )
     }
 
 
 def get_summary(api, account_id=None, period=None, today=None):
-    """Return spending totals and category slices without changing the database."""
+    """Return one account's withdrawal categories and period totals without changing the database."""
     try:
         period_key = period or "last_month"
         if period_key not in _PERIOD_MONTHS:
             return {"ok": False, "error": "Choose a period."}
 
-        if account_id == "all":
-            accounts = api._conn.execute("SELECT id FROM accounts ORDER BY id").fetchall()
-            account_ids = [row["id"] for row in accounts]
-            if not account_ids:
-                return {"ok": False, "error": "No account exists yet."}
-        else:
-            account = api._get_account(account_id)
-            if account is None:
-                return {"ok": False, "error": "No account exists yet."}
-            account_ids = [account["id"]]
+        account = api._get_account(account_id)
+        if account is None:
+            return {"ok": False, "error": "No account exists yet."}
 
         today = today or datetime.date.today()
         current_month = datetime.date(today.year, today.month, 1)
@@ -67,17 +60,22 @@ def get_summary(api, account_id=None, period=None, today=None):
 
         category_rows = api._conn.execute("SELECT name FROM categories").fetchall()
         category_names = {_ascii_lower(row["name"]): row["name"] for row in category_rows}
-        placeholders = ",".join("?" for _ in account_ids)
         rows = api._conn.execute(
             "SELECT date, category, amount_cents FROM transactions "
-            f"WHERE account_id IN ({placeholders}) AND date>=? AND date<=? AND date<=?",
-            [*account_ids, monthly_start.isoformat(), to_day.isoformat(), today.isoformat()],
+            "WHERE account_id=? AND date>=? AND date<=? AND date<=?",
+            [account["id"], monthly_start.isoformat(), to_day.isoformat(), today.isoformat()],
         ).fetchall()
 
         entries = {}
         total_deposits = 0
         total_withdrawals = 0
         for row in rows:
+            amount = row["amount_cents"]
+            if amount >= 0:
+                if row["date"] >= from_day.isoformat():
+                    total_deposits += amount
+                continue
+
             raw_name = row["category"]
             if not raw_name.strip():
                 key, name, kind = "uncategorized", "Uncategorized", "uncategorized"
@@ -92,40 +90,29 @@ def get_summary(api, account_id=None, period=None, today=None):
             entry = entries.get(key)
             if entry is None:
                 entry = {
-                    "key": key, "name": name, "kind": kind, "spent_cents": 0,
-                    "deposits_cents": 0, "refunds_cents": 0, "amount_cents": 0,
+                    "key": key, "name": name, "kind": kind, "amount_cents": 0,
                     "percent_tenths": 0, "monthly_cents": [0] * 6,
                 }
                 entries[key] = entry
             elif kind == "removed" and raw_name < entry["name"][:-10]:
                 entry["name"] = f"{raw_name} (removed)"
 
-            amount = row["amount_cents"]
             month_index = month_indexes[row["date"][:7]]
-            if amount < 0:
-                spent = -amount
-                entry["monthly_cents"][month_index] += spent
-                if row["date"] >= from_day.isoformat():
-                    entry["spent_cents"] += spent
-                    total_withdrawals += spent
-            else:
-                entry["monthly_cents"][month_index] -= amount
-                if row["date"] >= from_day.isoformat():
-                    entry["deposits_cents"] += amount
-                    total_deposits += amount
+            spent = -amount
+            entry["monthly_cents"][month_index] += spent
+            if row["date"] >= from_day.isoformat():
+                entry["amount_cents"] += spent
+                total_withdrawals += spent
 
         flat_entries = []
         for entry in entries.values():
-            entry["refunds_cents"] = min(entry["deposits_cents"], entry["spent_cents"])
-            entry["amount_cents"] = entry["spent_cents"] - entry["refunds_cents"]
             entry["monthly_average_cents"] = _round_divide_six(sum(entry["monthly_cents"]))
-            del entry["deposits_cents"]
             if entry["amount_cents"]:
                 flat_entries.append(entry)
         flat_entries.sort(key=_sort_key)
 
-        money_out = sum(entry["amount_cents"] for entry in flat_entries)
-        money_in = total_deposits - sum(entry["refunds_cents"] for entry in entries.values())
+        money_out = total_withdrawals
+        money_in = total_deposits
         if money_out:
             remainders = []
             assigned = 0
@@ -142,8 +129,6 @@ def get_summary(api, account_id=None, period=None, today=None):
             members = flat_entries[6:]
             other = {
                 "key": "other", "name": "Other", "kind": "other",
-                "spent_cents": sum(entry["spent_cents"] for entry in members),
-                "refunds_cents": sum(entry["refunds_cents"] for entry in members),
                 "amount_cents": sum(entry["amount_cents"] for entry in members),
                 "percent_tenths": sum(entry["percent_tenths"] for entry in members),
                 "monthly_cents": [sum(entry["monthly_cents"][index] for entry in members) for index in range(6)],

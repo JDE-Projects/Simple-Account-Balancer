@@ -340,7 +340,6 @@ table.register tbody tr:hover .row-actions { opacity:1; }
 /* ---- spending summary ---- */
 .summary-wrap { flex:1; min-height:0; overflow:auto; padding:0 24px 18px; }
 .summary-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:12px; flex-wrap:wrap; padding-bottom:12px; }
-.summary-account-select { max-width:260px; }
 .summary-totals { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px; }
 .summary-total { background:linear-gradient(180deg, var(--panel), var(--bg-2)); border:1px solid var(--border); border-radius:var(--radius); padding:13px 16px; min-width:0; }
 .summary-total label { display:block; color:var(--text-faint); font-size:10px; font-weight:600; letter-spacing:.4px; text-transform:uppercase; }
@@ -351,8 +350,8 @@ table.register tbody tr:hover .row-actions { opacity:1; }
 .summary-main { display:grid; grid-template-columns:minmax(220px, .9fr) minmax(260px, 1.1fr); gap:22px; align-items:center; }
 .summary-donut-wrap { position:relative; width:min(250px, 100%); aspect-ratio:1; margin:auto; }.summary-donut { width:100%; height:100%; overflow:visible; }
 .summary-donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center; }.summary-donut-center span { color:var(--text-faint); font-size:10px; text-transform:uppercase; letter-spacing:.4px; }.summary-donut-center strong { font:600 18px "JetBrains Mono",monospace; margin-top:3px; }
-.summary-list { min-width:0; display:flex; flex-direction:column; gap:3px; }.summary-row { display:grid; grid-template-columns:12px minmax(0,1fr) auto auto; gap:8px; align-items:center; width:100%; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--text); padding:7px 8px; font:inherit; text-align:left; cursor:pointer; }.summary-row:hover, .summary-row:focus-visible { background:color-mix(in srgb, var(--accent) 10%, transparent); outline:none; }.summary-mark { width:9px; height:9px; border-radius:50%; }.summary-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; }.summary-amount { font:500 12px "JetBrains Mono",monospace; white-space:nowrap; }.summary-percent { color:var(--text-faint); font:11.5px "JetBrains Mono",monospace; white-space:nowrap; }.summary-other-members { margin:0 0 2px 20px; border-left:1px solid var(--border); }.summary-member { grid-template-columns:minmax(0,1fr) auto auto; padding-left:10px; }.summary-expand { color:var(--text-faint); font-size:11px; }
-.summary-months { margin-top:18px; min-height:220px; }.summary-months h3 { margin:0 0 10px; font-size:14px; }.summary-months svg { width:100%; height:220px; display:block; }.summary-placeholder, .summary-empty { color:var(--text-faint); font-size:13px; padding:24px 0; text-align:center; }.summary-tooltip { position:fixed; z-index:70; max-width:260px; padding:8px 10px; border:1px solid var(--border-2); border-radius:var(--radius-sm); background:var(--panel-2); box-shadow:0 8px 20px rgba(0,0,0,.28); color:var(--text); font-size:11.5px; line-height:1.45; pointer-events:none; }.summary-tooltip .name { overflow-wrap:anywhere; font-weight:600; }.summary-tooltip .refund { color:var(--text-dim); }
+.summary-list { min-width:0; display:flex; flex-direction:column; gap:3px; }.summary-row { display:grid; grid-template-columns:12px minmax(0,1fr) auto auto; gap:8px; align-items:center; width:100%; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--text); padding:7px 8px; font:inherit; text-align:left; cursor:pointer; }.summary-row:hover, .summary-row:focus-visible { background:color-mix(in srgb, var(--accent) 10%, transparent); outline:none; }.summary-row.selected { background:color-mix(in srgb, var(--accent) 20%, transparent); }.summary-donut:focus, .summary-donut :focus, .summary-donut:focus-visible, .summary-donut :focus-visible { outline:none; }.summary-mark { width:9px; height:9px; border-radius:50%; }.summary-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; }.summary-amount { font:500 12px "JetBrains Mono",monospace; white-space:nowrap; }.summary-percent { color:var(--text-faint); font:11.5px "JetBrains Mono",monospace; white-space:nowrap; }.summary-other-members { margin:0 0 2px 20px; border-left:1px solid var(--border); }.summary-member { grid-template-columns:minmax(0,1fr) auto auto; padding-left:10px; }.summary-expand { color:var(--text-faint); font-size:11px; }
+.summary-months { margin-top:18px; min-height:220px; }.summary-months h3 { margin:0 0 10px; font-size:14px; }.summary-months svg { width:100%; height:220px; display:block; }.summary-placeholder, .summary-empty { color:var(--text-faint); font-size:13px; padding:24px 0; text-align:center; }.summary-tooltip { position:fixed; z-index:70; max-width:260px; padding:8px 10px; border:1px solid var(--border-2); border-radius:var(--radius-sm); background:var(--panel-2); box-shadow:0 8px 20px rgba(0,0,0,.28); color:var(--text); font-size:11.5px; line-height:1.45; pointer-events:none; }.summary-tooltip .name { overflow-wrap:anywhere; font-weight:600; }
 @media (max-width: 720px) { .summary-wrap { padding-left:16px; padding-right:16px; }.summary-main { grid-template-columns:1fr; }.summary-totals { grid-template-columns:1fr; }.summary-card { padding:14px; } }
 
 /* ---- compare ---- */
@@ -888,7 +887,6 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
   <div id="summaryWrap" class="summary-wrap" style="display:none;">
     <div class="summary-toolbar">
       <div id="summaryRangeSlot"></div>
-      <select class="range-select summary-account-select" id="summaryAccountChoice" aria-label="Account" onchange="setSummaryAccountChoice(this.value)"></select>
     </div>
     <div class="summary-totals">
       <div class="summary-total"><label>Money in</label><strong class="in" id="summaryMoneyIn">$0.00</strong></div>
@@ -897,7 +895,7 @@ input[type="radio"]:focus-visible { outline:2px solid var(--accent); outline-off
     </div>
     <div class="summary-card">
       <h2>Spending by category</h2>
-      <div class="summary-hint">Hover a slice for details. Click one to see it month by month.</div>
+      <div class="summary-hint">Click a category to see it month by month. Hover a slice for details.</div>
       <div id="summaryContent"></div>
     </div>
   </div>
@@ -1734,7 +1732,6 @@ async function refreshForActiveAccount(){
   if (editingId) cancelEdit();
   clearEntryError();
   renderHeader();
-  renderSummaryAccountChoice();
   const tasks = [refreshPayees()];
   tasks.push(currentView === "compare" ? loadCompare() : currentView === "summary" ? loadSummary() : loadRegister());
   await Promise.all(tasks);
@@ -2154,7 +2151,6 @@ function initCompareUI(){
 /* ---------- Summary view ---------- */
 let summaryUIInit = false;
 let summaryPeriod = "last_month";
-let summaryAccountChoice = "current";
 let summaryData = null;
 let summaryLoadSequence = 0;
 let summarySelectedKey = null;
@@ -2167,22 +2163,6 @@ function initSummaryUI(){
     summaryPeriod = range.period;
     loadSummary();
   }, { summaryPresets:true });
-  renderSummaryAccountChoice();
-}
-function summaryAccountId(){ return summaryAccountChoice === "all" ? "all" : STATE.account && STATE.account.id; }
-function renderSummaryAccountChoice(){
-  if (!STATE.account) return;
-  const currentLabel = esc(STATE.account.name);
-  const select = $("summaryAccountChoice");
-  select.innerHTML = `<option value="current">${currentLabel}</option><option value="all">All accounts</option>`;
-  select.value = summaryAccountChoice;
-  select.title = summaryAccountChoice === "all" ? "All accounts" : STATE.account.name;
-}
-function setSummaryAccountChoice(choice){
-  if (summaryAccountChoice === choice) return;
-  summaryAccountChoice = choice;
-  renderSummaryAccountChoice();
-  loadSummary();
 }
 function summaryColor(entry, index){
   return entry.kind === "other" || entry.kind === "uncategorized" || entry.kind === "removed"
@@ -2201,7 +2181,7 @@ function setSummaryTotals(data){
 }
 async function loadSummary(){
   if (currentView !== "summary" || !api() || !STATE.account) return;
-  const accountId = summaryAccountId();
+  const accountId = STATE.account && STATE.account.id;
   const period = summaryPeriod;
   const sequence = ++summaryLoadSequence;
   const oldKey = summarySelectedKey;
@@ -2211,7 +2191,7 @@ async function loadSummary(){
   $("summaryContent").innerHTML = `<div class="summary-placeholder">Loading summary…</div>`;
   let r;
   try { r = await api().get_summary(accountId, period); } catch (e) { r = null; }
-  if (sequence !== summaryLoadSequence || currentView !== "summary" || accountId !== summaryAccountId() || period !== summaryPeriod) return;
+  if (sequence !== summaryLoadSequence || currentView !== "summary" || accountId !== (STATE.account && STATE.account.id) || period !== summaryPeriod) return;
   if (!r || !r.ok){
     setSummaryTotals(null);
     $("summaryContent").innerHTML = `<div class="summary-empty">Summary is unavailable.</div>`;
@@ -2220,7 +2200,7 @@ async function loadSummary(){
   }
   summaryData = r;
   const entries = summaryEntries();
-  summarySelectedKey = entries.some(entry => entry.key === oldKey) ? oldKey : null;
+  summarySelectedKey = entries.some(entry => entry.key === oldKey) ? oldKey : (r.slices.length ? r.slices[0].key : null);
   setSummaryTotals(r);
   renderSummary();
 }
@@ -2230,8 +2210,7 @@ function summaryEntries(){
 }
 function summaryEntry(key){ return summaryEntries().find(entry => entry.key === key) || null; }
 function summaryTooltip(entry){
-  const refund = entry.refunds_cents > 0 ? `<div class="refund">Refunds subtracted: ${esc(fmtMoney(entry.refunds_cents))}</div>` : "";
-  return `<div class="name" title="${esc(entry.name)}">${esc(entry.name)}</div><div>${esc(fmtMoney(entry.amount_cents))} · ${(entry.percent_tenths / 10).toFixed(1)}%</div>${refund}`;
+  return `<div class="name" title="${esc(entry.name)}">${esc(entry.name)}</div><div>${esc(fmtMoney(entry.amount_cents))} · ${(entry.percent_tenths / 10).toFixed(1)}%</div>`;
 }
 function showSummaryTooltip(event, key){
   const entry = summaryEntry(key);
@@ -2256,7 +2235,11 @@ function hideSummaryTooltip(){ const tip = $("summaryTooltip"); if (tip) tip.sty
 function selectSummaryEntry(key){
   if (!summaryEntry(key)) return;
   summarySelectedKey = key;
+  markSummarySelection();
   renderSummaryMonths();
+}
+function markSummarySelection(){
+  document.querySelectorAll("#summaryContent .summary-row").forEach(row => row.classList.toggle("selected", row.dataset.summaryKey === summarySelectedKey));
 }
 function summaryRowHtml(entry, index, member){
   const mark = member ? "" : `<span class="summary-mark" style="background:${summaryColor(entry, index)}"></span>`;
@@ -2284,11 +2267,15 @@ function renderSummary(){
   content.innerHTML = `<div class="summary-main"><div class="summary-donut-wrap"><svg class="summary-donut" viewBox="0 0 100 100" role="img" aria-label="Money out by category">${arcs}</svg><div class="summary-donut-center"><span>Money out</span><strong>${esc(fmtMoney(total))}</strong></div></div><div class="summary-list">${rows}</div></div><div class="summary-months" id="summaryMonths"></div>`;
   content.querySelectorAll("[data-summary-key]").forEach(element => {
     const key = element.dataset.summaryKey;
-    element.addEventListener("mouseenter", event => showSummaryTooltip(event, key));
-    element.addEventListener("mousemove", moveSummaryTooltip);
-    element.addEventListener("mouseleave", hideSummaryTooltip);
-    element.addEventListener("focus", event => showSummaryTooltip(event, key));
-    element.addEventListener("blur", hideSummaryTooltip);
+    if (element.classList.contains("summary-slice")){
+      // The hover box names a slice, which has no text of its own. List rows
+      // already show name, amount, and percent. A slice never takes focus,
+      // so clicking it draws no outline; keyboard users pick from the list.
+      element.addEventListener("mousedown", event => event.preventDefault());
+      element.addEventListener("mouseenter", event => showSummaryTooltip(event, key));
+      element.addEventListener("mousemove", moveSummaryTooltip);
+      element.addEventListener("mouseleave", hideSummaryTooltip);
+    }
     element.addEventListener("click", () => {
       const entry = summaryEntry(key);
       if (entry && entry.kind === "other" && element.classList.contains("summary-row")) { summaryOtherExpanded = !summaryOtherExpanded; renderSummary(); }
@@ -2296,20 +2283,19 @@ function renderSummary(){
     });
     element.addEventListener("keydown", event => { if (event.key === "Enter"){ event.preventDefault(); element.click(); } });
   });
+  markSummarySelection();
   renderSummaryMonths();
 }
 function renderSummaryMonths(){
   const target = $("summaryMonths");
   const entry = summaryEntry(summarySelectedKey);
-  if (!entry){ target.innerHTML = `<div class="summary-placeholder">Click a category above to see how it changed over the last 6 months.</div>`; return; }
+  if (!entry){ target.innerHTML = ""; return; }
   const values = entry.monthly_cents;
   const average = entry.monthly_average_cents;
   const left = 42, right = 62, top = 20, bottom = 40, width = 600, height = 220, plotHeight = height - top - bottom;
-  // Room below the zero line only when a month (or the average) is negative.
   const maxAbove = Math.max(0, ...values, average);
-  const maxBelow = Math.max(0, ...values.map(value => -value), -average);
-  const span = Math.max(1, maxAbove + maxBelow);
-  const zeroY = maxAbove + maxBelow ? top + plotHeight * maxAbove / span : top + plotHeight;
+  const span = Math.max(1, maxAbove);
+  const zeroY = top + plotHeight;
   const y = value => zeroY - value / span * plotHeight;
   const barWidth = 50, step = (width - left - right) / values.length;
   const yearLabels = summaryData.months.map((month, index) => {
@@ -2348,7 +2334,6 @@ function switchView(view){
     loadCompare(); // data may have changed in the register, always refresh
   } else if (view === "summary"){
     initSummaryUI();
-    renderSummaryAccountChoice();
     loadSummary();
   } else {
     loadRegister(); // edits made while comparing must never look stale
@@ -2931,7 +2916,6 @@ async function pickAccount(id){
   setDirFilter("all");
   clearFinderResults();
   renderHeader();
-  renderSummaryAccountChoice();
   // Each reset fires its control's onChange, which reloads that view once;
   // together they cover both register and Compare without a second,
   // redundant load from refreshForActiveAccount.
